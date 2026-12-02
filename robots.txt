@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /hushkit/styleguide
+
+Sitemap: https://joeypbrrr.github.io/hushkit/sitemap.xml

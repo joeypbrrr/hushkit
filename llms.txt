@@ -1,0 +1,38 @@
+# Hushkit
+
+> File and text tools that never leave your device. Every tool runs locally in the browser (Web Workers, OffscreenCanvas, Web Crypto); files are never uploaded. No accounts, analytics or cookies.
+
+## Image tools
+
+- [Compress Images](https://joeypbrrr.github.io/hushkit/compress-image): Shrink JPEG, PNG and WebP images in your browser. Batch compress, compare sizes and download a ZIP. No uploads.
+- [Resize Images](https://joeypbrrr.github.io/hushkit/resize-image): Resize photos by pixels or percentage, keep the aspect ratio and batch process many images at once, all on your device.
+- [Convert Images](https://joeypbrrr.github.io/hushkit/convert-image): Convert images between JPEG, PNG and WebP in your browser. GIF, BMP and AVIF inputs work too. Nothing is uploaded.
+- [Crop and Rotate Image](https://joeypbrrr.github.io/hushkit/crop-rotate-image): Crop to an exact size or aspect ratio, rotate by 90 degrees and flip images, with a live preview. Runs on your device.
+
+## PDF tools
+
+- [Merge PDF Files](https://joeypbrrr.github.io/hushkit/merge-pdf): Combine several PDF files into one, in the order you choose. Reorder with buttons or drag. Runs privately in your browser.
+- [Split PDF](https://joeypbrrr.github.io/hushkit/split-pdf): Split a PDF into single pages, extract a page range, or cut it into several parts. Everything stays on your device.
+
+## Text tools
+
+- [Word and Character Counter](https://joeypbrrr.github.io/hushkit/word-counter): Count words, characters, sentences and paragraphs as you type, with reading and speaking time. Private and instant.
+- [Case Converter](https://joeypbrrr.github.io/hushkit/case-converter): Change text to UPPER, lower, Title, Sentence, camelCase, snake_case, kebab-case and more. Copy the result in one click.
+- [Markdown Preview](https://joeypbrrr.github.io/hushkit/markdown-preview): Write Markdown and see the formatted result live, safely sandboxed. Export clean HTML. Nothing leaves your browser.
+
+## Developer tools
+
+- [JSON Formatter and Validator](https://joeypbrrr.github.io/hushkit/format-json): Pretty-print, minify and validate JSON with clear error positions. Handles big files in a background worker.
+- [CSV to JSON Converter](https://joeypbrrr.github.io/hushkit/csv-json): Convert CSV to JSON and JSON to CSV. Handles quoted fields, custom delimiters and header rows. Runs in your browser.
+- [Base64 Encode and Decode](https://joeypbrrr.github.io/hushkit/base64): Encode text or files to Base64 and decode Base64 back to text, with URL-safe mode and full Unicode support.
+- [URL Encode and Decode](https://joeypbrrr.github.io/hushkit/url-encode): Percent-encode text for URLs or decode it back. Choose component or full-URL mode and see the URL split into parts.
+- [Hash Generator (SHA-256)](https://joeypbrrr.github.io/hushkit/hash-generator): Make SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text or files, and check a download against a published checksum.
+- [UUID Generator](https://joeypbrrr.github.io/hushkit/uuid-generator): Generate random v4 or time-ordered v7 UUIDs in bulk with your browser’s secure random source. Copy or download.
+- [QR Code Generator](https://joeypbrrr.github.io/hushkit/qr-code-generator): Turn links or text into a QR code and download it as SVG or PNG. Choose error correction and size. Made in your browser.
+- [Color Converter](https://joeypbrrr.github.io/hushkit/color-converter): Convert colors between HEX, RGB, HSL and OKLCH, pick from a color wheel, and check text contrast against white and black.
+
+## About
+
+- [Privacy policy](https://joeypbrrr.github.io/hushkit/privacy): what is and is not stored (nothing but an optional theme preference)
+- [About](https://joeypbrrr.github.io/hushkit/about)
+- [Open-source licences](https://joeypbrrr.github.io/hushkit/licenses)
