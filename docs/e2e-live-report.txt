@@ -1,0 +1,114 @@
+E2E against https://joeypbrrr.github.io/hushkit
+PASS  compress-image: 2 results  (photo-compressed.jpg 403 KB → 171 KB (58% smaller) · 1600×1000 Download)
+PASS  compress-image: photo smaller
+PASS  compress-image: ZIP download  (compressed-images.zip 175865 B)
+PASS  compress-image: filename suffix  (photo-compressed.jpg)
+PASS  compress-image: abort returns to idle, inputs kept  (12 files kept)
+PASS  compress-image: error names the step
+PASS  merge-pdf: reorder by keyboard buttons  (b.pdf,a.pdf)
+PASS  merge-pdf: 5 pages  (Merged 2 files into one PDF with 5 pages.)
+PASS  merge-pdf: download  (b-merged.pdf 48094 B)
+PASS  format-json: pretty print
+PASS  format-json: error with line/column  ( Failed at: Parsing JSON)
+PASS  format-json: file in, file out  (sample-formatted.json)
+PASS  resize-image: fit 1280
+PASS  convert-image: PNG to WebP  (logo-converted.webp)
+PASS  crop-rotate-image: 16:9 then rotate  (Your edited image is ready (900×1600).)
+PASS  split-pdf: every page to ZIP  (a-split.zip 30628 B)
+PASS  word-counter: 5 words / 2 sentences
+PASS  case-converter: snake_case
+PASS  markdown-preview: renders in sandbox
+PASS  markdown-preview: remote image not fetched
+PASS  markdown-preview: HTML export  (document-preview.html)
+PASS  csv-json: quoted CSV file to JSON
+PASS  base64: encode text
+PASS  base64: file in worker
+PASS  url-encode: component
+PASS  hash-generator: SHA-256 of text
+PASS  hash-generator: file hashed in worker
+PASS  uuid-generator: 10 v4 UUIDs
+PASS  qr-code-generator: SVG preview
+PASS  qr-code-generator: PNG download  (7888 B)
+PASS  color-converter: rgb to hex
+PASS  search: Ctrl+K finds PDF tools  (3 results)
+PASS  home: PDF suggests PDF tools  (Merge PDF Files, Split PDF, Base64 Encode and Decode, Hash Generator (SHA-256))
+PASS  static /sitemap.xml  (200)
+PASS  static /robots.txt  (200)
+PASS  static /llms.txt  (200)
+PASS  static /search-index.json  (200)
+PASS  static /favicon.svg  (200)
+PASS  404 page served  (404)
+PASS  sitemap lists pages  (26 URLs)
+PASS  audit / @360 light
+PASS  audit / @1280 dark
+PASS  audit /images @360 light
+PASS  audit /images @1280 dark
+PASS  audit /pdf @360 light
+PASS  audit /pdf @1280 dark
+PASS  audit /text @360 light
+PASS  audit /text @1280 dark
+PASS  audit /developer @360 light
+PASS  audit /developer @1280 dark
+PASS  audit /compress-image @360 light
+PASS  audit /compress-image @1280 dark
+PASS  audit /format-json @360 light
+PASS  audit /format-json @1280 dark
+PASS  audit /merge-pdf @360 light
+PASS  audit /merge-pdf @1280 dark
+PASS  audit /word-counter @360 light
+PASS  audit /word-counter @1280 dark
+PASS  audit /case-converter @360 light
+PASS  audit /case-converter @1280 dark
+PASS  audit /csv-json @360 light
+PASS  audit /csv-json @1280 dark
+PASS  audit /resize-image @360 light
+PASS  audit /resize-image @1280 dark
+PASS  audit /split-pdf @360 light
+PASS  audit /split-pdf @1280 dark
+PASS  audit /base64 @360 light
+PASS  audit /base64 @1280 dark
+PASS  audit /convert-image @360 light
+PASS  audit /convert-image @1280 dark
+PASS  audit /markdown-preview @360 light
+PASS  audit /markdown-preview @1280 dark
+PASS  audit /crop-rotate-image @360 light
+PASS  audit /crop-rotate-image @1280 dark
+PASS  audit /url-encode @360 light
+PASS  audit /url-encode @1280 dark
+PASS  audit /hash-generator @360 light
+PASS  audit /hash-generator @1280 dark
+PASS  audit /uuid-generator @360 light
+PASS  audit /uuid-generator @1280 dark
+PASS  audit /qr-code-generator @360 light
+PASS  audit /qr-code-generator @1280 dark
+PASS  audit /color-converter @360 light
+PASS  audit /color-converter @1280 dark
+PASS  audit /about @360 light
+PASS  audit /about @1280 dark
+PASS  audit /privacy @360 light
+PASS  audit /privacy @1280 dark
+PASS  audit /terms @360 light
+PASS  audit /terms @1280 dark
+PASS  audit /licenses @360 light
+PASS  audit /licenses @1280 dark
+PASS  perf /: LCP < 1800ms  (40 ms)
+PASS  perf /: CLS < 0.05  (0.000)
+PASS  perf /: initial JS < 60KB gzip  (7.6 KB)
+PASS  perf /compress-image: LCP < 1800ms  (32 ms)
+PASS  perf /compress-image: CLS < 0.05  (0.000)
+PASS  perf /compress-image: initial JS < 60KB gzip  (10.5 KB)
+PASS  perf /merge-pdf: LCP < 1800ms  (36 ms)
+PASS  perf /merge-pdf: CLS < 0.05  (0.000)
+PASS  perf /merge-pdf: initial JS < 60KB gzip  (10.3 KB)
+PASS  perf /format-json: LCP < 1800ms  (44 ms)
+PASS  perf /format-json: CLS < 0.05  (0.000)
+PASS  perf /format-json: initial JS < 60KB gzip  (10.0 KB)
+PASS  no console errors (incl. CSP)
+PASS  no external requests
+
+/: LCP 40 ms, CLS 0.000, initial JS 7.6 KB gzip
+/compress-image: LCP 32 ms, CLS 0.000, initial JS 10.5 KB gzip
+/merge-pdf: LCP 36 ms, CLS 0.000, initial JS 10.3 KB gzip
+/format-json: LCP 44 ms, CLS 0.000, initial JS 10.0 KB gzip
+
+106/106 passed

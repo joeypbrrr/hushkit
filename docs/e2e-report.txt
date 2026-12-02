@@ -7,14 +7,14 @@ PASS  compress-image: abort returns to idle, inputs kept  (12 files kept)
 PASS  compress-image: error names the step
 PASS  merge-pdf: reorder by keyboard buttons  (b.pdf,a.pdf)
 PASS  merge-pdf: 5 pages  (Merged 2 files into one PDF with 5 pages.)
-PASS  merge-pdf: download  (b-merged.pdf 48094 B)
+PASS  merge-pdf: download  (b-merged.pdf 48093 B)
 PASS  format-json: pretty print
 PASS  format-json: error with line/column  ( Failed at: Parsing JSON)
 PASS  format-json: file in, file out  (sample-formatted.json)
 PASS  resize-image: fit 1280
 PASS  convert-image: PNG to WebP  (logo-converted.webp)
 PASS  crop-rotate-image: 16:9 then rotate  (Your edited image is ready (900×1600).)
-PASS  split-pdf: every page to ZIP  (a-split.zip 30628 B)
+PASS  split-pdf: every page to ZIP  (a-split.zip 30625 B)
 PASS  word-counter: 5 words / 2 sentences
 PASS  case-converter: snake_case
 PASS  markdown-preview: renders in sandbox
@@ -91,24 +91,24 @@ PASS  audit /terms @360 light
 PASS  audit /terms @1280 dark
 PASS  audit /licenses @360 light
 PASS  audit /licenses @1280 dark
-PASS  perf /: LCP < 1800ms  (48 ms)
+PASS  perf /: LCP < 1800ms  (44 ms)
 PASS  perf /: CLS < 0.05  (0.000)
 PASS  perf /: initial JS < 60KB gzip  (7.6 KB)
 PASS  perf /compress-image: LCP < 1800ms  (40 ms)
 PASS  perf /compress-image: CLS < 0.05  (0.000)
 PASS  perf /compress-image: initial JS < 60KB gzip  (10.5 KB)
-PASS  perf /merge-pdf: LCP < 1800ms  (40 ms)
+PASS  perf /merge-pdf: LCP < 1800ms  (36 ms)
 PASS  perf /merge-pdf: CLS < 0.05  (0.000)
 PASS  perf /merge-pdf: initial JS < 60KB gzip  (10.3 KB)
-PASS  perf /format-json: LCP < 1800ms  (48 ms)
+PASS  perf /format-json: LCP < 1800ms  (56 ms)
 PASS  perf /format-json: CLS < 0.05  (0.000)
 PASS  perf /format-json: initial JS < 60KB gzip  (10.0 KB)
 PASS  no console errors (incl. CSP)
 PASS  no external requests
 
-/: LCP 48 ms, CLS 0.000, initial JS 7.6 KB gzip
+/: LCP 44 ms, CLS 0.000, initial JS 7.6 KB gzip
 /compress-image: LCP 40 ms, CLS 0.000, initial JS 10.5 KB gzip
-/merge-pdf: LCP 40 ms, CLS 0.000, initial JS 10.3 KB gzip
-/format-json: LCP 48 ms, CLS 0.000, initial JS 10.0 KB gzip
+/merge-pdf: LCP 36 ms, CLS 0.000, initial JS 10.3 KB gzip
+/format-json: LCP 56 ms, CLS 0.000, initial JS 10.0 KB gzip
 
 106/106 passed
