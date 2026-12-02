@@ -1,0 +1,39 @@
+{
+  "name": "localkit-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.6",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "typecheck": "tsc --noEmit",
+    "contrast": "tsx scripts/contrast-check.ts",
+    "licenses:check": "tsx scripts/check-licenses.ts",
+    "grep-gate": "tsx scripts/grep-gate.ts",
+    "test": "vitest run",
+    "ci": "pnpm contrast && pnpm licenses:check && pnpm grep-gate && pnpm typecheck && pnpm test && pnpm check && pnpm build"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/culori": "^4.0.1",
+    "@types/node": "^26.6.11",
+    "astro": "^5.18.2",
+    "culori": "^4.0.2",
+    "license-checker-rseidelsohn": "^5.0.1",
+    "lucide-static": "^1.86.0",
+    "playwright-core": "^1.65.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

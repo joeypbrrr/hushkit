@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import interUrl from '../assets/fonts/inter-latin-wght-normal.woff2?url';
+import monoUrl from '../assets/fonts/jetbrains-mono-latin-wght-normal.woff2?url';
+import { site, siteUrl } from '../site.config';
+
+interface Props {
+  /** Full <title>, <= 60 chars. */
+  title: string;
+  /** Meta description, <= 155 chars. */
+  description?: string;
+  /** Keep the page out of search indexes (e.g. /styleguide). */
+  noindex?: boolean;
+  /** Preload the mono face (tool pages that render code or numbers). */
+  preloadMono?: boolean;
+}
+
+const { title, description = site.positioning, noindex = false, preloadMono = false } = Astro.props;
+
+// Fail the build rather than ship an SEO regression.
+if (title.length > 60) throw new Error(`<title> is ${title.length} chars (max 60): "${title}"`);
+if (description.length > 155) {
+  throw new Error(`meta description is ${description.length} chars (max 155): "${description}"`);
+}
+
+// Canonical = origin + pathname with no trailing slash (except the root).
+const rawPath = Astro.url.pathname;
+const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : '/';
+const canonical = new URL(path, siteUrl).href;
+
+// Runs before first paint: marks JS availability and applies a stored theme PREFERENCE.
+// Kept tiny and dependency-free; the 'light' | 'dark' whitelist means storage can't inject anything.
+const themeInit = `(function(){var d=document.documentElement,p='system';d.classList.add('js');try{var v=localStorage.getItem(${JSON.stringify(site.themeStorageKey)});if(v==='light'||v==='dark'){p=v;d.dataset.theme=v}}catch(e){}d.dataset.themePref=p})()`;
+---
+
+<!doctype html>
+<html lang={site.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content={site.themeColor.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={site.themeColor.dark} media="(prefers-color-scheme: dark)" />
+    <script is:inline set:html={themeInit}></script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
+    {preloadMono && <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />}
+
+    <meta property="og:site_name" content={site.brand} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <!-- TODO(Phase 5): og:image / twitter:image once a share image exists. -->
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <Header currentPath={path} />
+    <main id="main" tabindex="-1" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

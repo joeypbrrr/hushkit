@@ -1,0 +1,27 @@
+---
+interface Props {
+  size?: number;
+}
+const { size = 28 } = Astro.props;
+---
+
+<!-- Original mark: an "L" cut into a rounded tile with a lime dot. Decorative (aria-hidden). -->
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width={size}
+  height={size}
+  viewBox="0 0 32 32"
+  aria-hidden="true"
+  focusable="false"
+  class="shrink-0"
+>
+  <rect width="32" height="32" rx="8" class="fill-primary"></rect>
+  <path
+    d="M11 8v13a3 3 0 0 0 3 3h7"
+    fill="none"
+    stroke-width="3.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="stroke-on-primary"></path>
+  <circle cx="22" cy="12" r="3" class="fill-accent"></circle>
+</svg>

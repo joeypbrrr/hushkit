@@ -1,0 +1,299 @@
+/*
+ * Global styles: layer order, Tailwind (preflight + utilities only; the theme is ours),
+ * font faces, base typography, focus, skip link, prose, motion and forced-colors handling.
+ * Mobile-first: everything here targets 360px; wider layouts are additive (md/lg/xl).
+ */
+@layer theme, base, components, utilities;
+
+@import './tokens.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* ---- Fonts (self-hosted, latin subset, OFL; see src/assets/fonts/README.md) ---------- */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Metric-matched fallback so the swap to Inter causes (almost) no layout shift. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+  size-adjust: 107.4%;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-optical-sizing: auto;
+    /* Sticky header must never cover a focused element or in-page anchor target (WCAG 2.4.11). */
+    scroll-padding-top: calc(var(--header-height) + 1.25rem);
+    scroll-padding-bottom: 1.25rem;
+    accent-color: var(--primary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--surface);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--selection);
+    color: var(--fg);
+  }
+
+  /* Headings: one h1 per page is enforced by the layouts, not here. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+    color: var(--fg);
+  }
+  h1 {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    font-weight: var(--font-weight-bold);
+  }
+  h2 {
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+  }
+  h3 {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+  h4 {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+  }
+  @media (min-width: 48rem) {
+    h2 {
+      font-size: var(--text-3xl);
+      line-height: var(--text-3xl--line-height);
+    }
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Links are always distinguishable without colour (underline), WCAG 1.4.1. */
+  a:not([class]) {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.18em;
+  }
+  a:not([class]):hover {
+    color: var(--link-hover);
+    text-decoration-thickness: 0.14em;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  /* Focus: a visible ring on every interactive element; never removed (WCAG 2.4.7 / 2.4.13). */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  /* Programmatic focus targets (e.g. <main tabindex="-1">) must not show a ring on click. */
+  [tabindex='-1']:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* Keep UA disabled semantics visible and consistent. */
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Preflight already caps img/video width; also cover canvas (reflow at 320 CSS px). */
+  canvas {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@layer components {
+  /* Controls that only work with JavaScript are hidden until the head script adds `.js`. */
+  .js-only {
+    display: none;
+  }
+  .js .js-only {
+    display: inline-flex;
+  }
+
+  /* Skip link: first tab stop, visible on focus. */
+  .skip-link {
+    position: fixed;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    z-index: calc(var(--z-toast) + 1);
+    padding: 0.75rem 1rem;
+    min-height: 2.75rem;
+    background-color: var(--primary);
+    color: var(--on-primary);
+    font-weight: var(--font-weight-semibold);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+    outline-color: var(--fg);
+    outline-offset: 3px;
+  }
+
+  /* Long-form copy (legal pages, FAQ answers, about). Measure capped near 66ch. */
+  .prose {
+    max-width: var(--container-prose);
+    color: var(--fg);
+  }
+  .prose > * + * {
+    margin-block-start: 1.1em;
+  }
+  .prose h2 {
+    margin-block-start: 2em;
+  }
+  .prose h3 {
+    margin-block-start: 1.6em;
+  }
+  .prose :is(h2, h3, h4) + * {
+    margin-block-start: 0.6em;
+  }
+  .prose :is(ul, ol) {
+    padding-inline-start: 1.4em;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li + li {
+    margin-block-start: 0.35em;
+  }
+  .prose li::marker {
+    color: var(--fg-muted);
+  }
+  .prose a {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.18em;
+  }
+  .prose a:hover {
+    color: var(--link-hover);
+    text-decoration-thickness: 0.14em;
+  }
+  .prose :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-sunken);
+    border: 1px solid var(--border);
+  }
+  .prose pre {
+    overflow-x: auto;
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-sunken);
+    border: 1px solid var(--border);
+  }
+  .prose blockquote {
+    padding-inline-start: 1rem;
+    border-inline-start: 3px solid var(--border-strong);
+    color: var(--fg-muted);
+  }
+  .prose hr {
+    border-color: var(--border);
+    margin-block: 2rem;
+  }
+  .prose :is(.table-scroll) {
+    overflow-x: auto;
+  }
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .prose :is(th, td) {
+    padding: 0.5rem 0.75rem;
+    border-block-end: 1px solid var(--border);
+    text-align: start;
+    vertical-align: top;
+  }
+  .prose th {
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+/* ---- Motion: every animation/transition is neutralised when the user asks for less -- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Windows High Contrast / forced colours: keep focus + boundaries visible ---------- */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .skip-link {
+    border: 2px solid CanvasText;
+  }
+}

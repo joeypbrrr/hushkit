@@ -1,0 +1,52 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../site.config';
+---
+
+<!--
+  Theme toggle: cycles System → Light → Dark. Stores a PREFERENCE only in localStorage.
+  The current state is mirrored on <html data-theme-pref> by the inline head script, so the
+  right icon renders on first paint. Hidden without JS (the page then follows the OS theme).
+-->
+<button
+  type="button"
+  class="theme-toggle js-only size-11 items-center justify-center rounded-md border border-transparent text-fg hover:bg-surface-sunken active:bg-border"
+  data-theme-toggle
+  data-storage-key={site.themeStorageKey}
+>
+  <span class="sr-only" data-theme-label>Theme: System. Activate to switch to light.</span>
+  <Icon name="monitor" class="icon-system" />
+  <Icon name="sun" class="icon-light" />
+  <Icon name="moon" class="icon-dark" />
+</button>
+
+<style is:global>
+  .theme-toggle .icon-light,
+  .theme-toggle .icon-dark {
+    display: none;
+  }
+  html[data-theme-pref='light'] .theme-toggle .icon-system,
+  html[data-theme-pref='dark'] .theme-toggle .icon-system {
+    display: none;
+  }
+  html[data-theme-pref='light'] .theme-toggle .icon-light,
+  html[data-theme-pref='dark'] .theme-toggle .icon-dark {
+    display: block;
+  }
+  .theme-toggle:disabled {
+    opacity: 0.5;
+  }
+  .theme-toggle[data-busy='true'] {
+    cursor: progress;
+  }
+  @media (forced-colors: active) {
+    .theme-toggle {
+      border-color: ButtonText;
+    }
+  }
+</style>
+
+<script>
+  import { initThemeToggle } from '../scripts/theme';
+  initThemeToggle();
+</script>

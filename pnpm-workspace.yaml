@@ -1,0 +1,5 @@
+# pnpm settings (single-package repo).
+# sharp is an *optional* Astro dependency that ships LGPL libvips binaries. The site never
+# processes images at build time, so we skip it entirely to keep the tree whitelist-clean.
+ignoredOptionalDependencies:
+  - sharp

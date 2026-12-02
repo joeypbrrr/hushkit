@@ -1,0 +1,138 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { site } from '../site.config';
+
+interface Props {
+  /** Current pathname, used for aria-current on the nav. */
+  currentPath?: string;
+}
+const { currentPath = '/' } = Astro.props;
+
+const isCurrent = (href: string) => href !== '/' && !href.includes('#') && href === currentPath;
+---
+
+<header class="site-header sticky top-0 border-b border-border bg-surface" data-site-header data-nav-open="false">
+  <div class="mx-auto flex h-14 max-w-page items-center gap-1 px-4 md:gap-2 md:px-6 lg:px-8">
+    <a
+      href="/"
+      class="-ms-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-lg font-bold tracking-tight text-fg no-underline"
+    >
+      <Logo />
+      <span>{site.brand}</span>
+    </a>
+
+    <nav id="primary-nav" aria-label="Primary" class="site-nav md:ms-6">
+      <ul class="flex flex-col gap-1 p-4 md:flex-row md:gap-1 md:p-0">
+        {
+          site.nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="inline-flex min-h-11 w-full items-center rounded-md px-3 font-medium text-fg no-underline hover:bg-surface-sunken active:bg-border aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+                aria-current={isCurrent(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ms-auto flex items-center gap-1">
+      <!--
+        Stub: the search dialog ships in Phase 5. Kept in the tab order but marked
+        aria-disabled so assistive tech reports it honestly. Phase 5 wires [data-search-trigger].
+      -->
+      <button
+        type="button"
+        class="search-trigger inline-flex size-11 items-center justify-center rounded-md border border-transparent text-fg hover:bg-surface-sunken active:bg-border md:w-auto md:gap-2 md:border-border-strong md:px-3"
+        data-search-trigger
+        aria-disabled="true"
+      >
+        <Icon name="search" />
+        <span class="sr-only md:not-sr-only md:text-sm md:font-medium">Search<span class="sr-only"> tools (not available yet)</span></span>
+      </button>
+
+      <ThemeToggle />
+
+      <button
+        type="button"
+        class="nav-toggle js-only size-11 items-center justify-center rounded-md border border-transparent text-fg hover:bg-surface-sunken active:bg-border md:hidden"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+        data-nav-toggle
+      >
+        <span class="sr-only">Menu</span>
+        <Icon name="menu" class="icon-open" />
+        <Icon name="x" class="icon-close" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<style is:global>
+  .site-header {
+    z-index: var(--z-header);
+  }
+  .nav-toggle .icon-close,
+  .nav-toggle[aria-expanded='true'] .icon-open {
+    display: none;
+  }
+  .nav-toggle[aria-expanded='true'] .icon-close {
+    display: block;
+  }
+  .search-trigger[aria-disabled='true'] {
+    color: var(--fg-muted);
+  }
+
+  /* Below 768px the nav is a drawer under the header. Without JS it simply stays visible. */
+  @media (max-width: 47.99rem) {
+    /* Without JS: nav drops onto its own row inside the header (no overlay). */
+    html:not(.js) .site-header > div {
+      height: auto;
+      flex-wrap: wrap;
+      padding-block: 0.25rem;
+    }
+    html:not(.js) .site-nav {
+      order: 3;
+      flex-basis: 100%;
+    }
+    html:not(.js) .site-nav ul {
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 0;
+    }
+    .js .site-nav {
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
+      background-color: var(--surface-overlay);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      max-height: calc(100dvh - var(--header-height));
+      overflow-y: auto;
+    }
+    .js .site-header[data-nav-open='false'] .site-nav {
+      display: none;
+    }
+  }
+  @media (max-width: 47.99rem) and (prefers-reduced-motion: no-preference) {
+    .js .site-header[data-nav-open='true'] .site-nav {
+      animation: nav-drawer-in var(--duration-base) var(--ease-out);
+    }
+    @keyframes nav-drawer-in {
+      from {
+        opacity: 0;
+        transform: translateY(-0.5rem);
+      }
+    }
+  }
+</style>
+
+<script>
+  import { initNavDrawer } from '../scripts/nav-drawer';
+  initNavDrawer();
+</script>
