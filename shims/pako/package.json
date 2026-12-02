@@ -1,0 +1,14 @@
+{
+  "name": "pako",
+  "version": "1.0.11-hushkit-shim",
+  "description": "Minimal pako-compatible deflate/inflate shim backed by fflate (MIT). Replaces pako (MIT AND Zlib) for pdf-lib so the runtime tree stays on the licence whitelist.",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "main": "./index.cjs",
+  "module": "./index.mjs",
+  "exports": {
+    ".": { "import": "./index.mjs", "require": "./index.cjs" }
+  },
+  "dependencies": { "fflate": "^0.8.3" }
+}

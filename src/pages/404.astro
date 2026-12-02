@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+import Button from '../components/Button.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { site } from '../site.config';
+import { withBase } from '../lib/paths';
+import { categoryTitle, quickActions } from '../lib/registry';
+---
+
+<Base title={`Page not found | ${site.brand}`} description="This page does not exist. Find the tool you need from the list below or search." noindex>
+  <div class="mx-auto max-w-page px-4 pb-16 md:px-6 lg:px-8">
+    <section class="py-12 md:py-16" aria-labelledby="nf-title">
+      <p class="text-sm font-semibold uppercase tracking-wide text-fg-muted">Error 404</p>
+      <h1 id="nf-title" class="mt-2">This page doesn’t exist</h1>
+      <p class="mt-4 max-w-prose text-lg text-fg-muted">The link may be old or mistyped. Search for a tool, or pick one of the popular ones below.</p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <Button icon="search" data-search-trigger="site-search" aria-haspopup="dialog">Search tools</Button>
+        <Button variant="secondary" icon="house" href={withBase('/')}>Go to the home page</Button>
+      </div>
+    </section>
+    <h2 class="mb-4">Popular tools</h2>
+    <ul class="grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+      {quickActions.slice(0, 8).map((t) => <li class="grid"><ToolCard tool={t} categoryLabel={categoryTitle(t.category)} level={3} /></li>)}
+    </ul>
+  </div>
+</Base>

@@ -46,3 +46,15 @@ export interface BreadcrumbEntry {
 export type CalloutKind = 'info' | 'warn' | 'danger' | 'success';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ActionBarState = 'idle' | 'running' | 'disabled';
+
+/** Everything a tool declares in `src/tools/<slug>/meta.ts` (the registry's single source of truth). */
+export interface ToolDefinition extends ToolMeta {
+  /** Exactly 3 entries (checked by the Tool layout and the registry test). */
+  readonly faqs: readonly FaqEntry[];
+  /** Slugs of up to 4 related tools. */
+  readonly related: readonly string[];
+  /** Short label for the home page quick actions ("Compress images"). */
+  readonly quickLabel?: string;
+  /** Display order inside its category (lower first). */
+  readonly order: number;
+}

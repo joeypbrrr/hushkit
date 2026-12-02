@@ -1,0 +1,113 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import SelectField from '../components/SelectField.astro';
+import TextOutput from '../components/TextOutput.astro';
+import TextSource from '../components/TextSource.astro';
+import Toggle from '../components/Toggle.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/csv-json/meta';
+---
+
+<Tool tool={meta} preloadMono>
+  <div slot="dropzone" class="grid gap-4">
+    <SegmentedField name="cj-dir" legend="Convert" value="csv-to-json" options={[{ value: 'csv-to-json', label: 'CSV → JSON' }, { value: 'json-to-csv', label: 'JSON → CSV' }]} />
+    <TextSource id="cj-source" label="Input" accept={meta.accepts} placeholder={'name,age\nAda,36'} fileTitle="Or drop a .csv or .json file here, or choose one" hint="Press Ctrl+Enter (⌘+Enter on Mac) to convert." />
+  </div>
+  <OptionPanel slot="options" title="Options">
+    <SelectField
+      id="cj-delim"
+      label="Delimiter"
+      value="auto"
+      options={[
+        { value: 'auto', label: 'Detect automatically' },
+        { value: ',', label: 'Comma (,)' },
+        { value: ';', label: 'Semicolon (;)' },
+        { value: '\t', label: 'Tab' },
+        { value: '|', label: 'Pipe (|)' },
+      ]}
+      hint="For JSON → CSV, automatic means comma."
+    />
+    <div class="grid gap-4" data-show="csv-to-json">
+      <Toggle id="cj-header" label="First row is a header" checked />
+      <Toggle id="cj-typed" label="Convert numbers and true/false" checked />
+    </div>
+  </OptionPanel>
+  <ActionBar slot="actions" id="cj-actions" state="disabled" primaryLabel="Convert" primaryIcon="arrow-left-right" runningLabel="Converting…" resetLabel="Clear" />
+  <div slot="progress" id="cj-progress-wrap" hidden><ProgressBar id="cj-progress" label="Converting" /></div>
+  <ToolError slot="result" id="cj-error" />
+  <TextOutput slot="result" id="cj-output" title="Converted" label="Converted output" />
+  <script>
+    import { ErrorView, JobControl, q, qa } from '../scripts/tool-kit';
+    import { setActionBarState } from '../scripts/ui';
+    import { TextSourceView } from '../scripts/text-source';
+    import { TextOutputView } from '../scripts/text-output';
+    import { textJob } from '../tools/_shared/text-client';
+    import { suffixFilename } from '../lib/download';
+    import type { Delimiter } from '../tools/csv-json/logic';
+
+    const bar = q('#cj-actions');
+    const error = new ErrorView(q('#cj-error'));
+    const jobs = new JobControl({ bar, progressWrap: q('#cj-progress-wrap'), error });
+    const output = new TextOutputView(q('#cj-output'));
+    const source = new TextSourceView(q('#cj-source'), () => setActionBarState(bar, source.value ? 'idle' : 'disabled'));
+    const dir = () => q<HTMLInputElement>('input[name="cj-dir"]:checked').value as 'csv-to-json' | 'json-to-csv';
+
+    async function run(): Promise<void> {
+      const value = source.value;
+      if (!value || jobs.busy) return;
+      const d = dir();
+      const delim = q<HTMLSelectElement>('#cj-delim').value;
+      const r = await jobs.run(
+        (onProgress) =>
+          textJob(
+            d === 'csv-to-json'
+              ? {
+                  mode: d,
+                  source: value,
+                  indent: '2',
+                  options: { delimiter: delim as Delimiter | 'auto', header: q<HTMLInputElement>('#cj-header').checked, typed: q<HTMLInputElement>('#cj-typed').checked },
+                }
+              : { mode: d, source: value, delimiter: (delim === 'auto' ? ',' : delim) as Delimiter },
+            { onProgress: (p) => onProgress(p.value, p.text), step: 'Converting' },
+          ),
+        'Converting',
+        'Converting',
+      );
+      if (!r || r.kind !== 'text') return;
+      const ext = d === 'csv-to-json' ? 'json' : 'csv';
+      output.show({
+        text: r.preview,
+        blob: r.blob,
+        truncated: r.truncated,
+        filename: source.name ? suffixFilename(source.name, 'converted', ext) : `converted.${ext}`,
+        status: `Converted ${d === 'csv-to-json' ? 'CSV to JSON' : 'JSON to CSV'}${r.detail ? ` (${r.detail})` : ''}.`,
+      });
+    }
+    q('[data-action="primary"]', bar).addEventListener('click', () => void run());
+    q('[data-action="reset"]', bar).addEventListener('click', () => {
+      jobs.abort();
+      source.clear();
+      output.hide();
+      error.hide();
+    });
+    source.textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        void run();
+      }
+    });
+    for (const r of qa<HTMLInputElement>('input[name="cj-dir"]')) {
+      r.addEventListener('change', () => {
+        for (const el of qa<HTMLElement>('[data-show]')) el.hidden = el.dataset['show'] !== dir();
+        source.textarea.placeholder = dir() === 'csv-to-json' ? 'name,age\nAda,36' : '[{"name": "Ada", "age": 36}]';
+        output.hide();
+        error.hide();
+      });
+    }
+    setActionBarState(bar, source.value ? 'idle' : 'disabled');
+  </script>
+</Tool>

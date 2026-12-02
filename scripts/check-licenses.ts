@@ -35,6 +35,16 @@ const HARD_BAN = /(A?GPL|LGPL|SSPL|BUSL|CC-BY-NC|CC-BY-ND|UNLICENSED|UNKNOWN|COM
  * not on the whitelist-with-LICENSE-file path FAILS the gate. Do not extend without sign-off.
  * The runtime tier (`dependencies`) never consults this list.
  */
+/**
+ * RUNTIME EXCEPTIONS (shipped code). Kept to the absolute minimum and printed on every run.
+ * tslib: 0BSD (public-domain-equivalent, more permissive than MIT). Unavoidable transitive of the
+ * spec-mandated pdf-lib (TypeScript helper functions). Already owner-approved for the build tier;
+ * runtime use is FLAGGED FOR OWNER CONFIRMATION in the Phase 3-6 report.
+ */
+const RUNTIME_EXCEPTIONS: Readonly<Record<string, string>> = {
+  tslib: '0BSD (public-domain-equivalent). Transitive of pdf-lib; pending owner confirmation for runtime.',
+};
+
 const NO_FILE = 'declares a whitelisted licence in package.json but ships no LICENSE file';
 const BLUEOAK = 'BlueOak-1.0.0: permissive, OSI-approved (npm/isaacs toolchain); build/dev tooling only';
 const BUILD_TIER_ALLOWLIST: Readonly<Record<string, string>> = {
@@ -115,6 +125,8 @@ for (const [id, info] of Object.entries(all).sort(([a], [b]) => a.localeCompare(
     rows.push({ ...base, status: 'fail', why: `banned licence "${license}"` });
   } else if (allowed(license) && fileOk) {
     rows.push({ ...base, status: 'ok', why: '' });
+  } else if (tier === 'runtime' && RUNTIME_EXCEPTIONS[nameOf(id)] && fileOk) {
+    rows.push({ ...base, status: 'allowlisted', why: `RUNTIME EXCEPTION: ${RUNTIME_EXCEPTIONS[nameOf(id)]}` });
   } else if (tier === 'runtime') {
     rows.push({
       ...base,

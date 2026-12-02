@@ -1,0 +1,101 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import RangeField from '../components/RangeField.astro';
+import SelectField from '../components/SelectField.astro';
+import TextArea from '../components/TextArea.astro';
+import ToolError from '../components/ToolError.astro';
+import { ECC_LABEL, type Ecc } from '../tools/qr-code-generator/logic';
+import meta from '../tools/qr-code-generator/meta';
+---
+
+<Tool tool={meta}>
+  <TextArea slot="dropzone" id="qr-text" label="Link or text" rows={4} value="https://example.com" hint="The QR code updates as you type." />
+  <OptionPanel slot="options" title="Options">
+    <SelectField id="qr-ecc" label="Error correction" value="M" options={(Object.keys(ECC_LABEL) as Ecc[]).map((k) => ({ value: k, label: ECC_LABEL[k] }))} />
+    <RangeField id="qr-size" label="PNG size" min={128} max={2048} step={64} value={512} unit=" px" />
+    <RangeField id="qr-margin" label="Quiet zone" min={0} max={8} value={4} unit=" modules" hint="Scanners need a light border. 4 is the standard." />
+  </OptionPanel>
+  <ToolError slot="result" id="qr-error" />
+  <section slot="result" class="panel grid gap-3" aria-labelledby="qr-title" id="qr-result">
+    <h2 id="qr-title" class="text-xl font-semibold md:text-2xl">Your QR code</h2>
+    <p role="status" aria-live="polite" class="min-h-6 text-fg-muted" id="qr-status"></p>
+    <div class="qr-preview" id="qr-preview" role="img" aria-label="QR code preview"></div>
+    <div class="flex flex-wrap gap-2">
+      <Button icon="download" id="qr-svg" class="w-full md:w-auto">Download SVG</Button>
+      <Button variant="secondary" icon="download" id="qr-png" class="flex-1 md:flex-none">Download PNG</Button>
+    </div>
+  </section>
+  <script>
+    import { ErrorView, q } from '../scripts/tool-kit';
+    import { downloadBlob } from '../lib/download';
+    import { MAX_BYTES, qrMatrix, qrSvg, type Ecc, type QrMatrix } from '../tools/qr-code-generator/logic';
+
+    const input = q<HTMLTextAreaElement>('#qr-text');
+    const preview = q('#qr-preview');
+    const error = new ErrorView(q('#qr-error'));
+    let matrix: QrMatrix | null = null;
+    let svg = '';
+    let timer = 0;
+    const ecc = () => q<HTMLSelectElement>('#qr-ecc').value as Ecc;
+    const margin = () => Number(q<HTMLInputElement>('#qr-margin').value);
+
+    function render(): void {
+      const text = input.value;
+      const bytes = new TextEncoder().encode(text).length;
+      const buttons = [q('#qr-svg'), q('#qr-png')];
+      const fail = (msg: string) => {
+        matrix = null;
+        preview.replaceChildren();
+        q('#qr-status').textContent = msg;
+        for (const b of buttons) b.setAttribute('aria-disabled', 'true');
+      };
+      if (text === '') return fail('Type a link or some text to make a QR code.');
+      if (bytes > MAX_BYTES[ecc()]) {
+        error.show('Making the QR code', `This text is ${bytes} bytes; a QR code at this error correction level holds at most ${MAX_BYTES[ecc()]}. Shorten it or pick a lower level.`, false);
+        return fail('Too much text for one QR code.');
+      }
+      try {
+        matrix = qrMatrix(text, ecc());
+        svg = qrSvg(matrix, margin());
+        // Parse our own generated SVG (no user markup inside: only numbers in a path).
+        const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        preview.replaceChildren(document.importNode(doc.documentElement, true));
+        preview.setAttribute('aria-label', `QR code for: ${text.slice(0, 120)}`);
+        q('#qr-status').textContent = `${matrix.size}×${matrix.size} modules, ${bytes} bytes of text.`;
+        for (const b of buttons) b.removeAttribute('aria-disabled');
+        error.hide();
+      } catch (e) {
+        error.showError(e, 'Making the QR code', false);
+        fail('The QR code could not be made.');
+      }
+    }
+    const later = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(render, 120);
+    };
+    input.addEventListener('input', later);
+    q('#qr-ecc').addEventListener('change', render);
+    q('#qr-margin').addEventListener('input', later);
+    q('#qr-svg').addEventListener('click', () => {
+      if (matrix) downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'qr-code.svg');
+    });
+    q('#qr-png').addEventListener('click', async () => {
+      if (!matrix) return;
+      const px = Number(q<HTMLInputElement>('#qr-size').value);
+      const total = matrix.size + margin() * 2;
+      const scale = Math.max(1, Math.floor(px / total));
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = total * scale;
+      const g = canvas.getContext('2d');
+      if (!g) return error.show('Saving the PNG', 'This browser cannot draw images.');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.fillStyle = '#000000';
+      matrix.modules.forEach((row, y) => row.forEach((on, x) => on && g.fillRect((x + margin()) * scale, (y + margin()) * scale, scale, scale)));
+      canvas.toBlob((blob) => (blob ? downloadBlob(blob, 'qr-code.png') : error.show('Saving the PNG', 'The image could not be created.')), 'image/png');
+    });
+    render();
+  </script>
+</Tool>

@@ -1,0 +1,213 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import BatchResults from '../components/BatchResults.astro';
+import Button from '../components/Button.astro';
+import DropZone from '../components/DropZone.astro';
+import NumberField from '../components/NumberField.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import RangeField from '../components/RangeField.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import SelectField from '../components/SelectField.astro';
+import Toggle from '../components/Toggle.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/crop-rotate-image/meta';
+---
+
+<Tool tool={meta}>
+  <DropZone slot="dropzone" id="cr-drop" accept={meta.accepts} title="Drop an image here, or choose one" />
+  <figure slot="files" class="panel m-0 grid gap-3" id="cr-stage" hidden>
+    <div class="crop-stage">
+      <img id="cr-img" alt="" class="crop-stage__img" />
+      <div class="crop-stage__shade" aria-hidden="true" id="cr-box"></div>
+    </div>
+    <figcaption class="text-sm text-fg-muted" id="cr-caption" aria-live="polite"></figcaption>
+  </figure>
+  <OptionPanel slot="options" title="Crop, rotate and flip">
+    <div class="md:col-span-2">
+      <SegmentedField
+        name="cr-aspect"
+        legend="Crop shape"
+        value="free"
+        options={[
+          { value: 'free', label: 'Free' },
+          { value: '1:1', label: '1:1' },
+          { value: '4:3', label: '4:3' },
+          { value: '3:2', label: '3:2' },
+          { value: '16:9', label: '16:9' },
+        ]}
+        hint="Ratios set the largest centred crop. Fine-tune with the numbers below."
+      />
+    </div>
+    <NumberField id="cr-x" label="Left" unit="px" value={0} min={0} />
+    <NumberField id="cr-y" label="Top" unit="px" value={0} min={0} />
+    <NumberField id="cr-w" label="Width" unit="px" value={1} min={1} />
+    <NumberField id="cr-h" label="Height" unit="px" value={1} min={1} />
+    <div class="grid gap-2 md:col-span-2">
+      <p class="field__label m-0">Rotate</p>
+      <div class="flex flex-wrap gap-2">
+        <Button variant="secondary" icon="rotate-ccw" id="cr-rot-left">Rotate left</Button>
+        <Button variant="secondary" icon="rotate-cw" id="cr-rot-right">Rotate right</Button>
+      </div>
+      <p class="field__hint" id="cr-rot-status" aria-live="polite">Not rotated.</p>
+    </div>
+    <Toggle id="cr-flip-h" label="Flip horizontally (mirror)" />
+    <Toggle id="cr-flip-v" label="Flip vertically" />
+    <SelectField
+      id="cr-format"
+      label="Output format"
+      value="keep"
+      options={[
+        { value: 'keep', label: 'Same as original' },
+        { value: 'png', label: 'PNG' },
+        { value: 'jpeg', label: 'JPEG' },
+        { value: 'webp', label: 'WebP' },
+      ]}
+    />
+    <RangeField id="cr-quality" label="Quality" min={10} max={100} value={92} unit="%" hint="Used for JPEG and WebP." />
+  </OptionPanel>
+  <ActionBar slot="actions" id="cr-actions" state="disabled" primaryLabel="Apply and save" primaryIcon="crop" runningLabel="Saving…" resetLabel="Clear" />
+  <div slot="progress" id="cr-progress-wrap" hidden><ProgressBar id="cr-progress" label="Saving image" /></div>
+  <ToolError slot="result" id="cr-error" />
+  <BatchResults slot="result" id="cr-results" title="Edited image" />
+  <script>
+    import { BatchResultsView } from '../scripts/batch-results';
+    import { ErrorView, JobControl, q, qa } from '../scripts/tool-kit';
+    import { setActionBarState } from '../scripts/ui';
+    import { runWorker } from '../lib/worker-bridge';
+    import { aspectCrop, clampCrop, rotatedSize, type FormatChoice } from '../tools/_shared/image-logic';
+    import type { ImageJobInput, ImageJobResult } from '../tools/_shared/image.worker';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    const bar = q('#cr-actions');
+    const error = new ErrorView(q('#cr-error'));
+    const jobs = new JobControl({ bar, progressWrap: q('#cr-progress-wrap'), error });
+    const stage = q('#cr-stage');
+    const img = q<HTMLImageElement>('#cr-img');
+    const box = q('#cr-box');
+    const fields = { x: q<HTMLInputElement>('#cr-x'), y: q<HTMLInputElement>('#cr-y'), w: q<HTMLInputElement>('#cr-w'), h: q<HTMLInputElement>('#cr-h') };
+    let file: File | null = null;
+    let url = '';
+    let size = { width: 0, height: 0 };
+    let rotate = 0;
+
+    const reset = () => {
+      jobs.abort();
+      if (url) URL.revokeObjectURL(url);
+      url = '';
+      file = null;
+      rotate = 0;
+      stage.hidden = true;
+      img.removeAttribute('src');
+      results.clear();
+      error.hide();
+      setActionBarState(bar, 'disabled');
+      updateRotation();
+    };
+    const results = new BatchResultsView(q('#cr-results'), jobs, 'edited-image.zip', () => {
+      reset();
+      q<HTMLInputElement>('#cr-drop').focus();
+    });
+
+    const crop = () =>
+      clampCrop({ x: Number(fields.x.value), y: Number(fields.y.value), width: Number(fields.w.value), height: Number(fields.h.value) }, size);
+
+    function draw(): void {
+      if (!size.width) return;
+      const c = crop();
+      box.style.setProperty('--x', `${(c.x / size.width) * 100}%`);
+      box.style.setProperty('--y', `${(c.y / size.height) * 100}%`);
+      box.style.setProperty('--w', `${(c.width / size.width) * 100}%`);
+      box.style.setProperty('--h', `${(c.height / size.height) * 100}%`);
+      const out = rotatedSize(c, rotate);
+      const flips = [q<HTMLInputElement>('#cr-flip-h').checked && 'mirrored', q<HTMLInputElement>('#cr-flip-v').checked && 'flipped vertically'].filter(Boolean);
+      q('#cr-caption').textContent = `Original ${size.width}×${size.height}. Result ${out.width}×${out.height}${rotate ? `, rotated ${rotate}°` : ''}${flips.length ? `, ${flips.join(' and ')}` : ''}.`;
+    }
+
+    function setCrop(c: { x: number; y: number; width: number; height: number }): void {
+      fields.x.value = String(c.x);
+      fields.y.value = String(c.y);
+      fields.w.value = String(c.width);
+      fields.h.value = String(c.height);
+      draw();
+    }
+
+    function applyAspect(): void {
+      const v = q<HTMLInputElement>('input[name="cr-aspect"]:checked').value;
+      if (!size.width) return;
+      if (v === 'free') return setCrop({ x: 0, y: 0, width: size.width, height: size.height });
+      const [a, b] = v.split(':').map(Number);
+      setCrop(aspectCrop(size, a ?? 1, b ?? 1));
+    }
+
+    function updateRotation(): void {
+      q('#cr-rot-status').textContent = rotate === 0 ? 'Not rotated.' : `Rotated ${rotate}° clockwise.`;
+      draw();
+    }
+
+    q('#cr-drop')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', (e) => {
+        const f = (e as CustomEvent<DropzoneFilesDetail>).detail.files[0];
+        if (!f) return;
+        reset();
+        file = f;
+        url = URL.createObjectURL(f);
+        img.onload = () => {
+          size = { width: img.naturalWidth, height: img.naturalHeight };
+          for (const el of Object.values(fields)) el.max = String(Math.max(size.width, size.height));
+          stage.hidden = false;
+          applyAspect();
+          setActionBarState(bar, 'idle');
+        };
+        img.onerror = () => error.show(`Opening ${f.name}`, 'This file could not be shown as an image. It may be damaged or in a format this browser cannot open.');
+        img.alt = `Preview of ${f.name}`;
+        img.src = url;
+      });
+
+    for (const el of Object.values(fields)) el.addEventListener('input', draw);
+    for (const el of Object.values(fields)) el.addEventListener('change', () => setCrop(crop()));
+    for (const r of qa<HTMLInputElement>('input[name="cr-aspect"]')) r.addEventListener('change', applyAspect);
+    q('#cr-rot-left').addEventListener('click', () => {
+      rotate = (rotate + 270) % 360;
+      updateRotation();
+    });
+    q('#cr-rot-right').addEventListener('click', () => {
+      rotate = (rotate + 90) % 360;
+      updateRotation();
+    });
+    q('#cr-flip-h').addEventListener('change', draw);
+    q('#cr-flip-v').addEventListener('change', draw);
+    q('[data-action="reset"]', bar).addEventListener('click', reset);
+
+    q('[data-action="primary"]', bar).addEventListener('click', async () => {
+      if (!file) return;
+      const c = crop();
+      const full = c.x === 0 && c.y === 0 && c.width === size.width && c.height === size.height;
+      const input: ImageJobInput = {
+        files: [file],
+        format: q<HTMLSelectElement>('#cr-format').value as FormatChoice,
+        quality: Number(q<HTMLInputElement>('#cr-quality').value),
+        resize: { mode: 'none' },
+        rotate,
+        flipH: q<HTMLInputElement>('#cr-flip-h').checked,
+        flipV: q<HTMLInputElement>('#cr-flip-v').checked,
+        ...(!full && { crop: c }),
+        suffix: 'edited',
+      };
+      const out = await jobs.run(
+        (onProgress) =>
+          runWorker<ImageJobInput, ImageJobResult[]>(() => new Worker(new URL('../tools/_shared/image.worker.ts', import.meta.url), { type: 'module' }), input, {
+            onProgress: (p) => onProgress(p.value, p.text),
+            step: 'Editing the image',
+          }),
+        'Saving your image',
+        'Editing the image',
+      );
+      const r = out?.[0];
+      if (!r) return;
+      results.show([{ name: r.name, blob: r.blob, before: r.before, detail: `${r.width}×${r.height}`, thumb: true }], `Your edited image is ready (${r.width}×${r.height}).`);
+    });
+  </script>
+</Tool>

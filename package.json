@@ -17,7 +17,9 @@
     "licenses:check": "tsx scripts/check-licenses.ts",
     "grep-gate": "tsx scripts/grep-gate.ts",
     "test": "vitest run",
-    "ci": "pnpm contrast && pnpm licenses:check && pnpm grep-gate && pnpm typecheck && pnpm test && pnpm check && pnpm build"
+    "ci": "pnpm contrast && pnpm licenses:check && pnpm grep-gate && pnpm typecheck && pnpm test && pnpm check && pnpm build",
+    "e2e": "node scripts/e2e.mjs",
+    "og": "node scripts/make-og.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -29,11 +31,17 @@
     "astro": "^5.18.2",
     "culori": "^4.0.2",
     "license-checker-rseidelsohn": "^5.0.1",
-    "lucide-static": "^1.86.0",
     "playwright-core": "^1.65.2",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "lucide-static": "^1.86.0",
+    "marked": "^18.4.0",
+    "pdf-lib": "^1.17.1",
+    "uqr": "^0.1.3"
   }
 }

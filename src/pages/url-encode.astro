@@ -1,0 +1,86 @@
+---
+import Tool from '../layouts/Tool.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import TextArea from '../components/TextArea.astro';
+import TextOutput from '../components/TextOutput.astro';
+import Toggle from '../components/Toggle.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/url-encode/meta';
+---
+
+<Tool tool={meta} preloadMono>
+  <TextArea slot="dropzone" id="ue-text" label="Input" rows={6} mono placeholder="https://example.com/search?q=café & crème" />
+  <OptionPanel slot="options" title="Options">
+    <SegmentedField name="ue-dir" legend="Direction" value="encode" options={[{ value: 'encode', label: 'Encode' }, { value: 'decode', label: 'Decode' }]} />
+    <SegmentedField
+      name="ue-mode"
+      legend="Mode"
+      value="component"
+      options={[{ value: 'component', label: 'Component' }, { value: 'full', label: 'Full URL' }]}
+      hint="Component escapes / ? & = too. Full URL keeps the address structure."
+    />
+    <Toggle id="ue-plus" label="Spaces as + (form encoding)" />
+  </OptionPanel>
+  <ToolError slot="result" id="ue-error" />
+  <TextOutput slot="result" id="ue-output" title="Result" label="Result" rows={6} visible />
+  <section slot="result" class="panel" aria-labelledby="ue-parts-title" id="ue-parts" hidden>
+    <h2 id="ue-parts-title" class="text-xl font-semibold">URL parts</h2>
+    <dl class="mt-3 grid gap-2" id="ue-parts-list"></dl>
+  </section>
+  <script>
+    import { ErrorView, q, qa } from '../scripts/tool-kit';
+    import { TextOutputView } from '../scripts/text-output';
+    import { decodeUrl, encodeUrl, urlParts, type UrlMode } from '../tools/url-encode/logic';
+
+    const input = q<HTMLTextAreaElement>('#ue-text');
+    const output = new TextOutputView(q('#ue-output'));
+    const error = new ErrorView(q('#ue-error'));
+    const val = (name: string) => q<HTMLInputElement>(`input[name="${name}"]:checked`).value;
+
+    function renderParts(text: string): void {
+      const parts = urlParts(text);
+      q('#ue-parts').hidden = !parts;
+      if (!parts) return;
+      const rows: [string, string][] = [
+        ['Protocol', parts.protocol],
+        ['Host', parts.host],
+        ['Path', parts.pathname],
+        ...parts.params.map(([k, v]): [string, string] => [`Query: ${k}`, v]),
+        ...(parts.hash ? [['Fragment', parts.hash] as [string, string]] : []),
+      ];
+      q('#ue-parts-list').replaceChildren(
+        ...rows.map(([k, v]) => {
+          const div = document.createElement('div');
+          div.className = 'stat';
+          const dt = document.createElement('dt');
+          dt.textContent = k;
+          const dd = document.createElement('dd');
+          dd.className = 'font-mono text-sm font-normal break-all';
+          dd.textContent = v || '(empty)';
+          div.append(dt, dd);
+          return div;
+        }),
+      );
+    }
+
+    function render(): void {
+      const dir = val('ue-dir');
+      const mode = val('ue-mode') as UrlMode;
+      const plus = q<HTMLInputElement>('#ue-plus').checked;
+      try {
+        const out = dir === 'encode' ? encodeUrl(input.value, mode, plus) : decodeUrl(input.value, mode, plus);
+        error.hide();
+        output.show({ text: out, status: input.value ? (dir === 'encode' ? 'Encoded.' : 'Decoded.') : 'Type or paste text to convert it.', filename: dir === 'encode' ? 'encoded.txt' : 'decoded.txt' });
+        renderParts(dir === 'encode' ? input.value : out);
+      } catch (e) {
+        error.showError(e, 'Decoding the text', false);
+        output.setStatus('Fix the input to see the result.');
+        q('#ue-parts').hidden = true;
+      }
+    }
+    input.addEventListener('input', render);
+    for (const el of qa<HTMLInputElement>('input[name="ue-dir"], input[name="ue-mode"], #ue-plus')) el.addEventListener('change', render);
+    render();
+  </script>
+</Tool>

@@ -1,0 +1,38 @@
+---
+/** Result list for batch tools (one row per output file) + "Download all as ZIP". Filled by scripts. */
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+  title?: string;
+  zipLabel?: string;
+}
+const { id, title = 'Results', zipLabel = 'Download all as ZIP' } = Astro.props;
+---
+
+<section class="panel" id={id} data-batch-results aria-labelledby={`${id}-title`} hidden>
+  <h2 id={`${id}-title`} class="text-xl font-semibold md:text-2xl">{title}</h2>
+  <p role="status" aria-live="polite" class="mt-1 min-h-6 text-fg-muted" data-results-status></p>
+  <ul class="file-list mt-4" aria-label="Finished files" data-results-list></ul>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <Button icon="file-archive" data-action="zip" class="w-full md:w-auto">{zipLabel}</Button>
+    <Button variant="ghost" icon="rotate-ccw" data-action="start-over" class="flex-1 md:flex-none">Start over</Button>
+  </div>
+  <template data-result-template>
+    <li class="file-item" data-status="ready">
+      <div class="file-item__thumb" aria-hidden="true">
+        <img alt="" width="48" height="48" hidden data-thumb />
+        <span data-thumb-icon><Icon name="file" size={22} /></span>
+      </div>
+      <div class="file-item__info">
+        <p class="file-item__name" data-name></p>
+        <p class="file-item__meta" data-meta></p>
+        <p class="text-sm text-fg-muted" data-note hidden></p>
+      </div>
+      <div class="file-item__actions">
+        <Button variant="secondary" size="sm" icon="download" data-action="download-one"><span data-download-label>Download</span></Button>
+      </div>
+    </li>
+  </template>
+</section>

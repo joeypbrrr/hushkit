@@ -1,0 +1,13 @@
+---
+import Category from '../layouts/Category.astro';
+import { activeCategories, toolsIn } from '../lib/registry';
+import type { CategoryMeta } from '../lib/types';
+
+export function getStaticPaths() {
+  return activeCategories.map((category) => ({ params: { category: category.slug }, props: { category } }));
+}
+
+const { category } = Astro.props as { category: CategoryMeta };
+---
+
+<Category category={category} tools={toolsIn(category.slug)} categories={activeCategories} />

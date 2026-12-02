@@ -1,0 +1,51 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import NumberField from '../components/NumberField.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import TextOutput from '../components/TextOutput.astro';
+import Toggle from '../components/Toggle.astro';
+import meta from '../tools/uuid-generator/meta';
+---
+
+<Tool tool={meta} preloadMono>
+  <OptionPanel slot="options" title="Options">
+    <SegmentedField name="uu-version" legend="Version" value="4" options={[{ value: '4', label: 'v4 (random)' }, { value: '7', label: 'v7 (time-ordered)' }]} />
+    <NumberField id="uu-count" label="How many" value={10} min={1} max={1000} hint="Up to 1,000 at a time." />
+    <Toggle id="uu-upper" label="Uppercase" />
+    <Toggle id="uu-hyphens" label="Hyphens" checked />
+    <Toggle id="uu-braces" label="Wrap in braces { }" />
+  </OptionPanel>
+  <div slot="actions" class="flex flex-wrap gap-2">
+    <Button icon="sparkles" id="uu-generate" class="w-full md:w-auto">Generate new UUIDs</Button>
+  </div>
+  <TextOutput slot="result" id="uu-output" title="Your UUIDs" label="UUIDs, one per line" rows={10} visible />
+  <script>
+    import { q, qa } from '../scripts/tool-kit';
+    import { TextOutputView } from '../scripts/text-output';
+    import { formatUuid, uuidV4, uuidV7 } from '../tools/uuid-generator/logic';
+    import { pluralize } from '../lib/format';
+
+    const output = new TextOutputView(q('#uu-output'));
+    let raw: string[] = [];
+
+    const format = () => {
+      const f = { uppercase: q<HTMLInputElement>('#uu-upper').checked, hyphens: q<HTMLInputElement>('#uu-hyphens').checked, braces: q<HTMLInputElement>('#uu-braces').checked };
+      output.show({ text: raw.map((id) => formatUuid(id, f)).join('\n'), status: `${pluralize(raw.length, 'UUID')} generated.`, filename: 'uuids.txt' });
+    };
+    const generate = () => {
+      const countInput = q<HTMLInputElement>('#uu-count');
+      const count = Math.min(1000, Math.max(1, Math.round(Number(countInput.value) || 1)));
+      countInput.value = String(count);
+      const v7 = q<HTMLInputElement>('input[name="uu-version"]:checked').value === '7';
+      raw = Array.from({ length: count }, () => (v7 ? uuidV7() : uuidV4()));
+      format();
+    };
+    q('#uu-generate').addEventListener('click', generate);
+    for (const el of qa<HTMLInputElement>('#uu-upper, #uu-hyphens, #uu-braces')) el.addEventListener('change', format);
+    for (const el of qa<HTMLInputElement>('input[name="uu-version"]')) el.addEventListener('change', generate);
+    q('#uu-count').addEventListener('change', generate);
+    generate();
+  </script>
+</Tool>

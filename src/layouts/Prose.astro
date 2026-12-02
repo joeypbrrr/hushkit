@@ -1,0 +1,25 @@
+---
+/** Simple text page (privacy, terms, about, licences). */
+import Base from './Base.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+
+interface Props {
+  title: string;
+  heading: string;
+  description: string;
+  updated?: string;
+  noindex?: boolean;
+}
+const { title, heading, description, updated, noindex = false } = Astro.props;
+---
+
+<Base title={title} description={description} noindex={noindex}>
+  <div class="mx-auto max-w-page px-4 pb-16 md:px-6 lg:px-8">
+    <div class="pt-2 md:pt-4"><Breadcrumb items={[{ label: 'Home', href: '/' }, { label: heading }]} /></div>
+    <article class="prose mx-auto mt-6 md:mt-10">
+      <h1>{heading}</h1>
+      {updated && <p class="text-fg-muted">Last updated {updated}.</p>}
+      <slot />
+    </article>
+  </div>
+</Base>

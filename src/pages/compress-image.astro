@@ -1,0 +1,72 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import BatchResults from '../components/BatchResults.astro';
+import DropZone from '../components/DropZone.astro';
+import FileList from '../components/FileList.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import RangeField from '../components/RangeField.astro';
+import SelectField from '../components/SelectField.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/compress-image/meta';
+---
+
+<Tool tool={meta}>
+  <DropZone slot="dropzone" id="ci-drop" accept={meta.accepts} multiple title="Drop images here, or choose them" />
+  <FileList slot="files" id="ci-files" label="Images to compress" emptyTitle="No images yet" emptyDescription="Images you add will be listed here with a preview." />
+  <OptionPanel slot="options" title="Options">
+    <SelectField
+      id="ci-format"
+      label="Output format"
+      value="keep"
+      options={[
+        { value: 'keep', label: 'Same as original' },
+        { value: 'webp', label: 'WebP (smallest)' },
+        { value: 'jpeg', label: 'JPEG' },
+        { value: 'png', label: 'PNG (lossless)' },
+      ]}
+      hint="GIF, BMP and AVIF are saved as PNG when “Same as original” is chosen."
+    />
+    <RangeField id="ci-quality" label="Quality" min={10} max={100} value={80} unit="%" hint="Lower is smaller. PNG ignores this setting." />
+    <SelectField
+      id="ci-max"
+      label="Maximum size"
+      value="0"
+      options={[
+        { value: '0', label: 'Keep original dimensions' },
+        { value: '3840', label: 'Fit within 3840 px' },
+        { value: '2560', label: 'Fit within 2560 px' },
+        { value: '1920', label: 'Fit within 1920 px' },
+        { value: '1280', label: 'Fit within 1280 px' },
+        { value: '800', label: 'Fit within 800 px' },
+      ]}
+      hint="Shrinking large photos saves the most space."
+    />
+  </OptionPanel>
+  <ActionBar slot="actions" id="ci-actions" state="disabled" primaryLabel="Compress images" primaryIcon="image-down" runningLabel="Compressing…" resetLabel="Clear" />
+  <div slot="progress" id="ci-progress-wrap" hidden><ProgressBar id="ci-progress" label="Compressing" /></div>
+  <ToolError slot="result" id="ci-error" />
+  <BatchResults slot="result" id="ci-results" title="Compressed images" />
+  <script>
+    import { initImageBatch } from '../tools/_shared/image-batch';
+    import type { FormatChoice } from '../tools/_shared/image-logic';
+    import { q } from '../scripts/tool-kit';
+
+    initImageBatch({
+      prefix: 'ci',
+      verb: 'Compressing',
+      zipName: 'compressed-images.zip',
+      options: () => {
+        const max = Number(q<HTMLSelectElement>('#ci-max').value);
+        return {
+          format: q<HTMLSelectElement>('#ci-format').value as FormatChoice,
+          quality: Number(q<HTMLInputElement>('#ci-quality').value),
+          resize: max > 0 ? { mode: 'fit', maxWidth: max, maxHeight: max } : { mode: 'none' },
+          suffix: 'compressed',
+          keepIfLarger: true,
+        };
+      },
+    });
+  </script>
+</Tool>

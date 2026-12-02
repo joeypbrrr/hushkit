@@ -1,0 +1,53 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import BatchResults from '../components/BatchResults.astro';
+import DropZone from '../components/DropZone.astro';
+import FileList from '../components/FileList.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import RangeField from '../components/RangeField.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/convert-image/meta';
+---
+
+<Tool tool={meta}>
+  <DropZone slot="dropzone" id="cv-drop" accept={meta.accepts} multiple title="Drop images here, or choose them" />
+  <FileList slot="files" id="cv-files" label="Images to convert" emptyTitle="No images yet" emptyDescription="Images you add will be listed here with a preview." />
+  <OptionPanel slot="options" title="Convert to">
+    <SegmentedField
+      name="cv-format"
+      legend="Output format"
+      value="webp"
+      options={[
+        { value: 'webp', label: 'WebP' },
+        { value: 'jpeg', label: 'JPEG' },
+        { value: 'png', label: 'PNG' },
+      ]}
+      hint="JPEG has no transparency: transparent areas become white."
+    />
+    <RangeField id="cv-quality" label="Quality" min={10} max={100} value={90} unit="%" hint="Used for JPEG and WebP. PNG is always lossless." />
+  </OptionPanel>
+  <ActionBar slot="actions" id="cv-actions" state="disabled" primaryLabel="Convert images" primaryIcon="refresh-cw" runningLabel="Converting…" resetLabel="Clear" />
+  <div slot="progress" id="cv-progress-wrap" hidden><ProgressBar id="cv-progress" label="Converting" /></div>
+  <ToolError slot="result" id="cv-error" />
+  <BatchResults slot="result" id="cv-results" title="Converted images" />
+  <script>
+    import { initImageBatch } from '../tools/_shared/image-batch';
+    import type { FormatChoice } from '../tools/_shared/image-logic';
+    import { q } from '../scripts/tool-kit';
+
+    initImageBatch({
+      prefix: 'cv',
+      verb: 'Converting',
+      zipName: 'converted-images.zip',
+      options: () => ({
+        format: q<HTMLInputElement>('input[name="cv-format"]:checked').value as FormatChoice,
+        quality: Number(q<HTMLInputElement>('#cv-quality').value),
+        resize: { mode: 'none' },
+        suffix: 'converted',
+      }),
+    });
+  </script>
+</Tool>

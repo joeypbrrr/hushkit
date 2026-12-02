@@ -7,7 +7,9 @@ import Toast from '../components/Toast.astro';
 import { getSearchItems } from '../lib/search-items';
 import interUrl from '../assets/fonts/inter-latin-wght-normal.woff2?url';
 import monoUrl from '../assets/fonts/jetbrains-mono-latin-wght-normal.woff2?url';
+import { createHash } from 'node:crypto';
 import { site, siteUrl } from '../site.config';
+import { withBase } from '../lib/paths';
 
 interface Props {
   /** Full <title>, <= 60 chars. */
@@ -31,11 +33,31 @@ if (description.length > 155) {
 // Canonical = origin + pathname with no trailing slash (except the root).
 const rawPath = Astro.url.pathname;
 const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : '/';
-const canonical = new URL(path, siteUrl).href;
+const canonical = new URL(path, Astro.site ?? siteUrl).href;
+const ogImage = new URL(withBase('/og.png'), Astro.site ?? siteUrl).href;
 
 // Runs before first paint: marks JS availability and applies a stored theme PREFERENCE.
 // Kept tiny and dependency-free; the 'light' | 'dark' whitelist means storage can't inject anything.
 const themeInit = `(function(){var d=document.documentElement,p='system';d.classList.add('js');try{var v=localStorage.getItem(${JSON.stringify(site.themeStorageKey)});if(v==='light'||v==='dark'){p=v;d.dataset.theme=v}}catch(e){}d.dataset.themePref=p})()`;
+
+// Content-Security-Policy (meta). Same-origin only: no third-party scripts, fonts, images or fetches.
+// The single inline script is allowed by hash. Workers and previews use blob:/data: URLs we create.
+const themeInitHash = createHash('sha256').update(themeInit).digest('base64');
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'sha256-${themeInitHash}'`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self' blob: data:",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob: data:",
+  "media-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ');
+const isProd = import.meta.env.PROD;
 ---
 
 <!doctype html>
@@ -43,6 +65,8 @@ const themeInit = `(function(){var d=document.documentElement,p='system';d.class
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {isProd && <meta http-equiv="Content-Security-Policy" content={csp} />}
+    <meta name="referrer" content="no-referrer" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -53,7 +77,7 @@ const themeInit = `(function(){var d=document.documentElement,p='system';d.class
     <meta name="theme-color" content={site.themeColor.dark} media="(prefers-color-scheme: dark)" />
     <script is:inline set:html={themeInit}></script>
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
 
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     {preloadMono && <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />}
@@ -64,10 +88,14 @@ const themeInit = `(function(){var d=document.documentElement,p='system';d.class
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="en_US" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${site.brand}: ${site.headline}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <!-- TODO(Phase 5): og:image / twitter:image once a share image exists. -->
   </head>
   <body class="flex min-h-dvh flex-col">
     <a href="#main" class="skip-link">Skip to main content</a>

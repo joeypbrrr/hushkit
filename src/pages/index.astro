@@ -1,29 +1,130 @@
 ---
 import Base from '../layouts/Base.astro';
+import CategoryCard from '../components/CategoryCard.astro';
+import DropZone from '../components/DropZone.astro';
+import Icon from '../components/Icon.astro';
+import ToolCard from '../components/ToolCard.astro';
 import { site } from '../site.config';
+import { withBase } from '../lib/paths';
+import { activeCategories, categoryTitle, quickActions, tools, toolsIn } from '../lib/registry';
 
 const title = `${site.brand}: private file and text tools`;
+// Data for the universal drop zone: which tools accept which files (resolved in the browser).
+const routing = tools
+  .filter((t) => t.accepts.length > 0 || t.slug === 'hash-generator' || t.slug === 'base64')
+  .map((t) => ({ slug: t.slug, title: t.title, href: withBase(`/${t.slug}`), accepts: t.accepts, any: t.accepts.length === 0 }));
+const routingJson = JSON.stringify(routing).replace(/</g, '\\u003c');
+const description = `${site.positioning} Compress images, merge PDFs, format JSON and ${tools.length - 3} more tools, all running in your browser.`;
 ---
 
-<Base title={title}>
+<Base title={title} description={description}>
   <div class="mx-auto max-w-page px-4 md:px-6 lg:px-8">
-    <section class="py-12 md:py-20 lg:py-24" aria-labelledby="home-title">
-      <p
-        class="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent"
-      >
+    <section class="pb-8 pt-10 md:pb-12 md:pt-16" aria-labelledby="home-title">
+      <p class="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent">
         <span aria-hidden="true" class="size-2 rounded-full bg-on-accent"></span>
         100% local &middot; no uploads
       </p>
       <h1 id="home-title" class="mt-5 max-w-3xl">{site.headline}</h1>
-      <p class="mt-5 max-w-prose text-lg text-fg-muted md:text-xl">{site.positioning}</p>
-    </section>
-
-    <!-- Placeholder region so /#tools resolves. Phase 2 adds the DropZone, Phase 3+ the grid. -->
-    <section id="tools" aria-labelledby="tools-title" class="pb-16 md:pb-24">
-      <h2 id="tools-title">Tools</h2>
-      <p class="mt-3 max-w-prose text-fg-muted">
-        No tools are published yet. They will appear here, each running entirely in your browser.
+      <p class="mt-5 max-w-prose text-lg text-fg-muted md:text-xl">
+        {site.positioning} {tools.length} tools for images, PDFs, text and data. No sign-up, no tracking.
       </p>
     </section>
+
+    <section aria-labelledby="start-title" class="grid gap-4 pb-12">
+      <h2 id="start-title" class="sr-only">Start with a file</h2>
+      <DropZone id="home-drop" title="Drop any file to see what you can do with it" hint="We only look at its name and type." />
+      <div class="panel" id="home-suggest" hidden>
+        <h3 class="text-lg font-semibold" id="home-suggest-title" tabindex="-1"></h3>
+        <p class="mt-1 text-fg-muted">Pick a tool. You will choose the file again on the tool page, because nothing is stored between pages.</p>
+        <ul class="mt-4 flex list-none flex-wrap gap-2 p-0" id="home-suggest-list"></ul>
+      </div>
+      <script type="application/json" id="home-routing" set:html={routingJson} />
+    </section>
+
+    <section aria-labelledby="quick-title" class="pb-12">
+      <h2 id="quick-title">Popular tools</h2>
+      <ul class="mt-4 flex list-none flex-wrap gap-2 p-0">
+        {
+          quickActions.map((t) => (
+            <li>
+              <a class="btn" data-variant="secondary" href={withBase(`/${t.slug}`)}>
+                <Icon name={t.icon ?? 'wrench'} size={18} />
+                {t.quickLabel}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="cat-title" class="pb-12">
+      <h2 id="cat-title">Categories</h2>
+      <ul class="mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+        {activeCategories.map((c) => <li class="grid"><CategoryCard category={c} count={toolsIn(c.slug).length} level={3} /></li>)}
+      </ul>
+    </section>
+
+    <section id="tools" aria-labelledby="tools-title" class="scroll-mt-20 pb-16 md:pb-24">
+      <h2 id="tools-title">All tools</h2>
+      {
+        activeCategories.map((c) => (
+          <section class="mt-8" aria-labelledby={`all-${c.slug}`}>
+            <h3 id={`all-${c.slug}`} class="text-xl font-semibold">
+              <a href={withBase(`/${c.slug}`)}>{c.title}</a>
+            </h3>
+            <ul class="mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {toolsIn(c.slug).map((t) => (
+                <li class="grid">
+                  <ToolCard tool={t} categoryLabel={categoryTitle(t.category)} level={4} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </section>
   </div>
+  <script>
+    import { matchesAccept } from '../lib/file-accept';
+    import { formatBytes } from '../lib/format';
+    import { q } from '../scripts/tool-kit';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    interface Route {
+      slug: string;
+      title: string;
+      href: string;
+      accepts: string[];
+      any: boolean;
+    }
+    const routes = JSON.parse(q('#home-routing').textContent ?? '[]') as Route[]; // trusted build-time JSON
+    const panel = q('#home-suggest');
+    q('#home-drop')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', (e) => {
+        const file = (e as CustomEvent<DropzoneFilesDetail>).detail.files[0];
+        if (!file) return;
+        const specific = routes.filter((r) => !r.any && matchesAccept(file, r.accepts));
+        const general = routes.filter((r) => r.any);
+        const list = [...specific, ...general];
+        const title = q('#home-suggest-title');
+        title.textContent = specific.length
+          ? `${file.name} (${formatBytes(file.size)}): ${specific.length} matching tool${specific.length === 1 ? '' : 's'}`
+          : `${file.name} (${formatBytes(file.size)}): no dedicated tool for this type yet. These work with any file:`;
+        q('#home-suggest-list').replaceChildren(
+          ...list.map((r) => {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.className = 'btn';
+            a.dataset['variant'] = specific.includes(r) ? 'primary' : 'secondary';
+            a.href = r.href;
+            a.textContent = r.title;
+            li.append(a);
+            return li;
+          }),
+        );
+        panel.hidden = false;
+        title.focus();
+      });
+  </script>
 </Base>

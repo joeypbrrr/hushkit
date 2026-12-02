@@ -1,0 +1,35 @@
+---
+/**
+ * Text input that can also take a file. Files are never read on the main thread here: they are
+ * handed to a worker as File objects (see scripts/text-source.ts).
+ */
+import Button from './Button.astro';
+import DropZone from './DropZone.astro';
+import Icon from './Icon.astro';
+import TextArea from './TextArea.astro';
+
+interface Props {
+  id: string;
+  label: string;
+  accept: readonly string[];
+  placeholder?: string;
+  value?: string;
+  rows?: number;
+  mono?: boolean;
+  hint?: string;
+  fileTitle?: string;
+}
+const { id, label, accept, placeholder, value = '', rows = 12, mono = true, hint, fileTitle = 'Or drop a file here, or choose one' } = Astro.props;
+---
+
+<div class="grid gap-3" id={id} data-text-source>
+  <div data-source-text>
+    <TextArea id={`${id}-text`} label={label} value={value} rows={rows} mono={mono} placeholder={placeholder} hint={hint} />
+  </div>
+  <div class="source-chip" data-source-chip hidden>
+    <Icon name="file-text" size={20} />
+    <p class="m-0 min-w-0 flex-1 font-medium" data-source-name></p>
+    <Button variant="ghost" size="sm" icon="x" data-action="clear-file">Use typed text instead</Button>
+  </div>
+  <DropZone id={`${id}-file`} accept={accept} title={fileTitle} compact />
+</div>

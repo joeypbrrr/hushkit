@@ -1,0 +1,99 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import BatchResults from '../components/BatchResults.astro';
+import DropZone from '../components/DropZone.astro';
+import FileList from '../components/FileList.astro';
+import NumberField from '../components/NumberField.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import RangeField from '../components/RangeField.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import SelectField from '../components/SelectField.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/resize-image/meta';
+---
+
+<Tool tool={meta}>
+  <DropZone slot="dropzone" id="ri-drop" accept={meta.accepts} multiple title="Drop images here, or choose them" />
+  <FileList slot="files" id="ri-files" label="Images to resize" emptyTitle="No images yet" emptyDescription="Images you add will be listed here with a preview." />
+  <OptionPanel slot="options" title="New size">
+    <div class="md:col-span-2">
+      <SegmentedField
+        name="ri-mode"
+        legend="Resize by"
+        value="fit"
+        options={[
+          { value: 'fit', label: 'Fit inside' },
+          { value: 'scale', label: 'Percentage' },
+          { value: 'exact', label: 'Exact size' },
+        ]}
+      />
+    </div>
+    <div data-mode-show="scale" hidden class="md:col-span-2">
+      <RangeField id="ri-percent" label="Scale" min={5} max={200} step={5} value={50} unit="%" />
+    </div>
+    <NumberField id="ri-width" label="Width" unit="px" value={1280} min={1} max={16384} data-mode-show="fit exact" />
+    <NumberField id="ri-height" label="Height" unit="px" value={1280} min={1} max={16384} data-mode-show="fit exact" />
+    <p class="field__hint md:col-span-2" data-mode-hint aria-live="polite"></p>
+    <SelectField
+      id="ri-format"
+      label="Output format"
+      value="keep"
+      options={[
+        { value: 'keep', label: 'Same as original' },
+        { value: 'webp', label: 'WebP' },
+        { value: 'jpeg', label: 'JPEG' },
+        { value: 'png', label: 'PNG' },
+      ]}
+    />
+    <RangeField id="ri-quality" label="Quality" min={10} max={100} value={90} unit="%" hint="Used for JPEG and WebP." />
+  </OptionPanel>
+  <ActionBar slot="actions" id="ri-actions" state="disabled" primaryLabel="Resize images" primaryIcon="scaling" runningLabel="Resizing…" resetLabel="Clear" />
+  <div slot="progress" id="ri-progress-wrap" hidden><ProgressBar id="ri-progress" label="Resizing" /></div>
+  <ToolError slot="result" id="ri-error" />
+  <BatchResults slot="result" id="ri-results" title="Resized images" />
+  <script>
+    import { initImageBatch } from '../tools/_shared/image-batch';
+    import type { FormatChoice, ResizeSpec } from '../tools/_shared/image-logic';
+    import { q, qa } from '../scripts/tool-kit';
+
+    const HINTS: Record<string, string> = {
+      fit: 'Scales each image down to fit inside this box, keeping its proportions. Small images are left as they are.',
+      scale: 'Scales every image by the same percentage, keeping its proportions.',
+      exact: 'Sets every image to exactly this size. Images with a different shape will be stretched.',
+    };
+    const mode = () => q<HTMLInputElement>('input[name="ri-mode"]:checked').value;
+    const num = (id: string) => Math.max(1, Math.round(Number(q<HTMLInputElement>(id).value) || 1));
+    const sync = () => {
+      const m = mode();
+      for (const el of qa<HTMLElement>('[data-mode-show]')) {
+        el.hidden = !(el.dataset['modeShow'] ?? '').split(' ').includes(m);
+      }
+      q('[data-mode-hint]').textContent = HINTS[m] ?? '';
+    };
+    for (const r of qa<HTMLInputElement>('input[name="ri-mode"]')) r.addEventListener('change', sync);
+    sync();
+
+    initImageBatch({
+      prefix: 'ri',
+      verb: 'Resizing',
+      zipName: 'resized-images.zip',
+      options: () => {
+        const m = mode();
+        const resize: ResizeSpec =
+          m === 'scale'
+            ? { mode: 'scale', percent: Number(q<HTMLInputElement>('#ri-percent').value) }
+            : m === 'exact'
+              ? { mode: 'exact', width: num('#ri-width'), height: num('#ri-height') }
+              : { mode: 'fit', maxWidth: num('#ri-width'), maxHeight: num('#ri-height') };
+        return {
+          format: q<HTMLSelectElement>('#ri-format').value as FormatChoice,
+          quality: Number(q<HTMLInputElement>('#ri-quality').value),
+          resize,
+          suffix: 'resized',
+        };
+      },
+    });
+  </script>
+</Tool>

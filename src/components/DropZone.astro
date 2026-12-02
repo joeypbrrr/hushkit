@@ -16,6 +16,8 @@ interface Props {
   /** Inline error (sets aria-invalid, announced via role=alert). */
   error?: string;
   force?: string;
+  /** Smaller variant used beside a text box. */
+  compact?: boolean;
 }
 const {
   id,
@@ -27,6 +29,7 @@ const {
   loading = false,
   error,
   force,
+  compact = false,
 } = Astro.props;
 const acceptText = accept.length ? `Accepts ${describeAccept(accept)}.` : '';
 const errorId = `${id}-error`;
@@ -42,6 +45,7 @@ const errorId = `${id}-error`;
     aria-busy={loading ? 'true' : undefined}
     aria-invalid={error ? 'true' : undefined}
     data-force={force}
+    data-compact={compact ? 'true' : undefined}
   >
     <input
       class="dropzone__input"

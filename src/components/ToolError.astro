@@ -1,0 +1,20 @@
+---
+/**
+ * Runtime error region for a tool. Hidden until scripts/tool-kit.ts fills it in.
+ * Names the failing step and reassures that inputs were kept (spec behaviour rule).
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<div id={id} class="state-box" data-kind="error" data-tool-error role="alert" tabindex="-1" hidden>
+  <span class="state-box__icon"><Icon name="circle-alert" size={24} /></span>
+  <h2 class="text-lg font-semibold">Something went wrong</h2>
+  <p class="font-medium">Failed at: <strong data-error-step></strong></p>
+  <p class="max-w-prose" data-error-message></p>
+  <p class="text-sm">Your input is still here. Nothing was changed or uploaded. Adjust it and try again.</p>
+</div>

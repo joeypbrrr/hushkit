@@ -1,0 +1,85 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/color-converter/meta';
+
+const FORMATS = [
+  ['hex', 'HEX'],
+  ['rgb', 'RGB'],
+  ['hsl', 'HSL'],
+  ['oklch', 'OKLCH'],
+] as const;
+---
+
+<Tool tool={meta} preloadMono>
+  <div slot="dropzone" class="panel grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+    <div class="field">
+      <label class="field__label" for="cc-input">Colour</label>
+      <input class="control font-mono" id="cc-input" type="text" value="#7750e2" autocomplete="off" spellcheck="false" aria-describedby="cc-input-hint" />
+      <p class="field__hint" id="cc-input-hint">HEX, rgb(), hsl() or oklch(). Updates as you type.</p>
+    </div>
+    <div class="field">
+      <label class="field__label" for="cc-picker">Pick</label>
+      <input id="cc-picker" type="color" value="#7750e2" class="control h-11 w-full cursor-pointer p-1 md:w-24" />
+    </div>
+  </div>
+  <ToolError slot="result" id="cc-error" />
+  <section slot="result" class="panel grid gap-4" aria-labelledby="cc-title">
+    <h2 id="cc-title" class="text-xl font-semibold md:text-2xl">Conversions</h2>
+    <div class="swatch" id="cc-swatch" role="img" aria-label="Colour swatch"></div>
+    <p class="text-sm text-fg-muted" id="cc-gamut" role="status" aria-live="polite"></p>
+    <dl class="m-0 grid gap-2 md:grid-cols-2">
+      {
+        FORMATS.map(([key, label]) => (
+          <div class="stat">
+            <dt>{label}</dt>
+            <dd class="flex items-center justify-between gap-2">
+              <code class="font-mono text-base font-semibold break-all" id={`cc-${key}`} />
+              <Button variant="ghost" size="sm" icon="copy" data-copy-from={`#cc-${key}`} aria-label={`Copy ${label} value`}>Copy</Button>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <h3 class="text-lg font-semibold">Text contrast (WCAG)</h3>
+    <dl class="m-0 grid gap-2 md:grid-cols-2">
+      <div class="stat" id="cc-on-white"><dt>Colour on white</dt><dd data-ratio></dd></div>
+      <div class="stat" id="cc-on-black"><dt>Colour on black</dt><dd data-ratio></dd></div>
+    </dl>
+  </section>
+  <script>
+    import { ErrorView, q } from '../scripts/tool-kit';
+    import { contrastRatio, formatColor, parseColor } from '../tools/color-converter/logic';
+
+    const input = q<HTMLInputElement>('#cc-input');
+    const picker = q<HTMLInputElement>('#cc-picker');
+    const error = new ErrorView(q('#cc-error'));
+    const WHITE = { r: 255, g: 255, b: 255 };
+    const BLACK = { r: 0, g: 0, b: 0 };
+    const verdict = (r: number) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA large text only' : 'Fails');
+
+    function render(fromPicker = false): void {
+      try {
+        const c = parseColor(fromPicker ? picker.value : input.value);
+        const f = formatColor(c);
+        if (fromPicker) input.value = f.hex;
+        else picker.value = f.hex.slice(0, 7);
+        for (const k of ['hex', 'rgb', 'hsl', 'oklch'] as const) q(`#cc-${k}`).textContent = f[k];
+        q('#cc-swatch').style.background = f.hex;
+        q('#cc-swatch').setAttribute('aria-label', `Swatch of ${f.hex}`);
+        q('#cc-gamut').textContent = /^oklch/i.test(input.value.trim()) ? 'OKLCH colours outside the sRGB range are clipped to the nearest displayable colour.' : '';
+        for (const [id, bg] of [['#cc-on-white', WHITE], ['#cc-on-black', BLACK]] as const) {
+          const r = contrastRatio(c, bg);
+          q('[data-ratio]', q(id)).textContent = `${r.toFixed(2)}:1 · ${verdict(r)}`;
+        }
+        error.hide();
+      } catch (e) {
+        error.showError(e, 'Reading the colour', false);
+      }
+    }
+    input.addEventListener('input', () => render(false));
+    picker.addEventListener('input', () => render(true));
+    render();
+  </script>
+</Tool>

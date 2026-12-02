@@ -3,6 +3,7 @@ import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import { site } from '../site.config';
+import { withBase } from '../lib/paths';
 
 interface Props {
   /** Current pathname, used for aria-current on the nav. */
@@ -10,13 +11,13 @@ interface Props {
 }
 const { currentPath = '/' } = Astro.props;
 
-const isCurrent = (href: string) => href !== '/' && !href.includes('#') && href === currentPath;
+const isCurrent = (href: string) => href !== '/' && !href.includes('#') && withBase(href) === currentPath;
 ---
 
 <header class="site-header sticky top-0 border-b border-border bg-surface" data-site-header data-nav-open="false">
   <div class="mx-auto flex h-14 max-w-page items-center gap-1 px-4 md:gap-2 md:px-6 lg:px-8">
     <a
-      href="/"
+      href={withBase('/')}
       class="-ms-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-lg font-bold tracking-tight text-fg no-underline"
     >
       <Logo />
@@ -29,7 +30,7 @@ const isCurrent = (href: string) => href !== '/' && !href.includes('#') && href 
           site.nav.map((item) => (
             <li>
               <a
-                href={item.href}
+                href={withBase(item.href)}
                 class="inline-flex min-h-11 w-full items-center rounded-md px-3 font-medium text-fg no-underline hover:bg-surface-sunken active:bg-border aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
                 aria-current={isCurrent(item.href) ? 'page' : undefined}
               >

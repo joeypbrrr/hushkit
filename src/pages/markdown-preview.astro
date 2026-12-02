@@ -1,0 +1,121 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import DropZone from '../components/DropZone.astro';
+import TextArea from '../components/TextArea.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/markdown-preview/meta';
+
+const sample = `# Trip notes
+
+Everything here is rendered **in your browser**. Nothing is uploaded.
+
+## To pack
+- [x] Passport
+- [ ] Charger
+- [ ] Rain jacket
+
+| Day | Plan |
+| --- | --- |
+| Fri | Arrive, dinner |
+| Sat | Hike the ridge |
+
+> Tip: tables, task lists and \`code\` all work.
+`;
+---
+
+<Tool tool={meta} preloadMono>
+  <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid content-start gap-3">
+      <TextArea id="md-text" label="Markdown" rows={18} mono value={sample} />
+      <DropZone id="md-file" accept={meta.accepts} title="Open a .md file" hint="Up to 2 MB." compact />
+    </div>
+    <div class="grid content-start gap-3">
+      <p class="field__label m-0" id="md-preview-label">Preview</p>
+      <iframe id="md-frame" class="md-frame" title="Markdown preview" sandbox="" aria-labelledby="md-preview-label" loading="eager"></iframe>
+      <div class="flex flex-wrap gap-2">
+        <Button icon="download" id="md-download" class="w-full md:w-auto">Download HTML</Button>
+        <Button variant="secondary" icon="copy" id="md-copy" class="flex-1 md:flex-none">Copy HTML</Button>
+      </div>
+    </div>
+  </div>
+  <ToolError id="md-error" />
+  <script>
+    import { ErrorView, MAIN_THREAD_READ_LIMIT, q } from '../scripts/tool-kit';
+    import { showToast } from '../scripts/toast';
+    import { downloadBlob, suffixFilename } from '../lib/download';
+    import { formatBytes } from '../lib/format';
+    import { exportDocument, previewDocument, renderMarkdown } from '../tools/markdown-preview/logic';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    const input = q<HTMLTextAreaElement>('#md-text');
+    const frame = q<HTMLIFrameElement>('#md-frame');
+    const error = new ErrorView(q('#md-error'));
+    let html = '';
+    let baseName = 'document.md';
+    let timer = 0;
+    const isDark = () => document.documentElement.dataset['theme'] === 'dark' || (document.documentElement.dataset['theme'] !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+    /** Replace remote media with a text placeholder so the preview never even tries to fetch it. */
+    function withoutRemoteMedia(source: string): string {
+      const doc = new DOMParser().parseFromString(`<body>${source}</body>`, 'text/html');
+      for (const el of doc.querySelectorAll('img, picture, video, audio, source, iframe, object, embed, link, script, style')) {
+        const src = el.getAttribute('src') ?? el.getAttribute('srcset') ?? el.getAttribute('href') ?? '';
+        if (el.tagName === 'IMG' && src.startsWith('data:')) continue;
+        if (el.tagName === 'IMG') {
+          const span = doc.createElement('span');
+          span.textContent = `[Image: ${el.getAttribute('alt') || src}]`;
+          span.setAttribute('style', 'display:inline-block;padding:.1em .4em;border:1px dashed currentColor;border-radius:4px;font-size:.9em');
+          el.replaceWith(span);
+        } else el.remove();
+      }
+      return doc.body.innerHTML;
+    }
+
+    function render(): void {
+      try {
+        html = renderMarkdown(input.value);
+        frame.srcdoc = previewDocument(withoutRemoteMedia(html), isDark());
+        error.hide();
+      } catch (e) {
+        error.showError(e, 'Rendering Markdown', false);
+      }
+    }
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(render, 150);
+    });
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+
+    q('#md-file')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', async (e) => {
+        const file = (e as CustomEvent<DropzoneFilesDetail>).detail.files[0];
+        if (!file) return;
+        if (file.size > MAIN_THREAD_READ_LIMIT) {
+          error.show(`Opening ${file.name}`, `This file is ${formatBytes(file.size)}. The live preview handles files up to 2 MB.`);
+          return;
+        }
+        try {
+          input.value = await file.text();
+          baseName = file.name;
+          render();
+          showToast({ kind: 'success', message: `Opened ${file.name}.` });
+        } catch (err) {
+          error.showError(err, `Opening ${file.name}`);
+        }
+      });
+    q('#md-download').addEventListener('click', () => {
+      const title = /^#\s+(.+)$/m.exec(input.value)?.[1] ?? 'Document';
+      downloadBlob(new Blob([exportDocument(html, title)], { type: 'text/html' }), suffixFilename(baseName, 'preview', 'html'));
+    });
+    q('#md-copy').addEventListener('click', () => {
+      navigator.clipboard.writeText(html).then(
+        () => showToast({ kind: 'success', message: 'HTML copied to clipboard.' }),
+        () => showToast({ kind: 'danger', message: 'Copy was blocked by the browser.' }),
+      );
+    });
+    render();
+  </script>
+</Tool>

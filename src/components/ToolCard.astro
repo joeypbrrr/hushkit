@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import type { ToolMeta } from '../lib/types';
+import { withBase } from '../lib/paths';
 
 interface Props {
   tool: Pick<ToolMeta, 'slug' | 'title' | 'description' | 'category'> & Partial<Pick<ToolMeta, 'icon' | 'destructive'>>;
@@ -12,7 +13,7 @@ interface Props {
   level?: 2 | 3 | 4;
   force?: string;
 }
-const { tool, categoryLabel, href = `/${tool.slug}`, disabled = false, loading = false, level = 3, force } = Astro.props;
+const { tool, categoryLabel, href = withBase(`/${tool.slug}`), disabled = false, loading = false, level = 3, force } = Astro.props;
 const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
 ---
 

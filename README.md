@@ -57,3 +57,38 @@ file lists, the search dialog, range outputs and aria-disabled handling and expo
 
 The state matrix is proven on `/styleguide` using `data-force="hover|active|focus|disabled|dragging"`
 (styleguide only; production never sets it).
+
+## Phases 3–6: tools, registry, SEO, CI, deploy
+
+**Tools (17).** Every tool lives in `src/tools/<slug>/` (`meta.ts` = single source of truth, `logic.ts` = pure tested logic)
+with its page at `src/pages/<slug>.astro`. Heavy work runs in Web Workers under `src/tools/_shared/`:
+
+| Worker | Used by | Libraries |
+| --- | --- | --- |
+| `image.worker.ts` | compress, resize, convert, crop/rotate | OffscreenCanvas, createImageBitmap |
+| `pdf.worker.ts` | merge, split | pdf-lib (MIT), fflate (MIT) |
+| `zip.worker.ts` | "Download all as ZIP" | fflate (MIT) |
+| `text.worker.ts` | JSON format, CSV↔JSON, Base64 of files, file hashing | Web Crypto |
+
+`lib/worker-bridge.ts` starts one fresh worker per job; **Cancel calls `worker.terminate()`**. Workers report the step
+that failed (`lib/worker-host.ts`), and the page keeps all inputs on error.
+
+**Registry.** `lib/registry.ts` globs every `meta.ts`; pages, category routes (`[category].astro`), the search dialog,
+`/search-index.json`, `/sitemap.xml`, `/robots.txt` and `/llms.txt` are generated from it. `tests/registry.test.ts`
+enforces title/description lengths, exactly 3 FAQs, ≤4 related tools, a page per tool and no route collisions.
+
+**Base path.** `astro.config.mjs` reads `SITE_URL` and `BASE_PATH`; every internal link goes through `lib/paths.ts`
+(`withBase`). GitHub Pages builds use `SITE_URL=https://<owner>.github.io BASE_PATH=/<repo>`.
+
+**Security.** A meta CSP allows same-origin only (the one inline theme script is allowed by sha256 hash). The Markdown
+preview is a `sandbox=""` iframe with its own `default-src 'none'` CSP, and remote media is stripped before rendering.
+
+**Licences.** `pako` (MIT AND Zlib, a pdf-lib dependency) is replaced by `shims/pako`, an original fflate-backed shim
+(pnpm override). `tslib` (0BSD, pdf-lib dependency) is the only runtime exception, listed in `scripts/check-licenses.ts`.
+
+**Gates.** `pnpm run ci` (contrast, licences, grep gate, tsc, vitest, astro check, build) and `pnpm e2e <url>` (every tool
+end to end, abort, errors, search, plus overflow/h1/duplicate-id/label/target-size audits on every page at 360 and 1280,
+CSP errors, external requests, LCP/CLS/initial-JS budgets). `ci/github-actions/ci-deploy.yml` runs all of them and
+deploys `dist/` to GitHub Pages from `main`; it is parked outside `.github/` until the publishing token has the
+`workflow` scope (see `ci/github-actions/README.md`). Meanwhile `scripts/deploy-gh-pages.sh` runs the same gates and
+publishes to the `gh-pages` branch.

@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import type { CategoryMeta } from '../lib/types';
 import { pluralize } from '../lib/format';
+import { withBase } from '../lib/paths';
 
 interface Props {
   category: CategoryMeta;
@@ -30,7 +31,7 @@ const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
     <article class="card cv-auto" data-disabled={disabled ? 'true' : undefined} data-force={force}>
       <span class="card__icon"><Icon name={category.icon} size={22} /></span>
       <Heading class="text-lg font-semibold">
-        {disabled ? <span>{category.title}</span> : <a class="card__link" href={`/${category.slug}`}>{category.title}</a>}
+        {disabled ? <span>{category.title}</span> : <a class="card__link" href={withBase(`/${category.slug}`)}>{category.title}</a>}
       </Heading>
       <p class="text-fg-muted">{category.description}</p>
       <p class="mt-auto text-sm font-medium">

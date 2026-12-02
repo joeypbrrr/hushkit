@@ -1,0 +1,96 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import TextArea from '../components/TextArea.astro';
+import meta from '../tools/word-counter/meta';
+
+const STATS = [
+  ['words', 'Words'],
+  ['characters', 'Characters'],
+  ['charactersNoSpaces', 'Characters without spaces'],
+  ['sentences', 'Sentences'],
+  ['paragraphs', 'Paragraphs'],
+  ['lines', 'Lines'],
+  ['reading', 'Reading time'],
+  ['speaking', 'Speaking time'],
+] as const;
+---
+
+<Tool tool={meta}>
+  <div slot="dropzone" class="grid gap-3">
+    <TextArea id="wc-text" label="Your text" rows={12} spellcheck placeholder="Type or paste text here. Counts update as you type." />
+    <div class="flex flex-wrap gap-2">
+      <Button variant="ghost" icon="trash-2" id="wc-clear">Clear text</Button>
+    </div>
+  </div>
+  <section slot="result" class="panel grid gap-4" aria-labelledby="wc-title">
+    <h2 id="wc-title" class="text-xl font-semibold md:text-2xl">Counts</h2>
+    <dl class="stat-grid m-0">
+      {
+        STATS.map(([key, label]) => (
+          <div class="stat">
+            <dt>{label}</dt>
+            <dd data-stat={key}>0</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="sr-only" role="status" aria-live="polite" id="wc-live"></p>
+    <div>
+      <h3 class="text-lg font-semibold">Most used words</h3>
+      <p class="mt-1 text-fg-muted" id="wc-top-empty">Words used more than once will appear here.</p>
+      <ol class="mt-2 flex list-none flex-wrap gap-2 p-0" id="wc-top"></ol>
+    </div>
+  </section>
+  <script>
+    import { q } from '../scripts/tool-kit';
+    import { formatMinutes, textStats, topWords } from '../tools/word-counter/logic';
+
+    const input = q<HTMLTextAreaElement>('#wc-text');
+    const live = q('#wc-live');
+    const nf = new Intl.NumberFormat('en-US');
+    let frame = 0;
+    let announceTimer = 0;
+
+    function render(): void {
+      const s = textStats(input.value);
+      const set = (key: string, v: string) => {
+        q(`[data-stat="${key}"]`).textContent = v;
+      };
+      set('words', nf.format(s.words));
+      set('characters', nf.format(s.characters));
+      set('charactersNoSpaces', nf.format(s.charactersNoSpaces));
+      set('sentences', nf.format(s.sentences));
+      set('paragraphs', nf.format(s.paragraphs));
+      set('lines', nf.format(s.lines));
+      set('reading', formatMinutes(s.readingMinutes));
+      set('speaking', formatMinutes(s.speakingMinutes));
+      const top = topWords(input.value);
+      q('#wc-top').replaceChildren(
+        ...top.map((t) => {
+          const li = document.createElement('li');
+          li.className = 'badge';
+          li.textContent = `${t.word} × ${t.count}`;
+          return li;
+        }),
+      );
+      q('#wc-top-empty').hidden = top.length > 0;
+      // Announce politely, but only after typing pauses (not on every keystroke).
+      clearTimeout(announceTimer);
+      announceTimer = window.setTimeout(() => {
+        live.textContent = `${nf.format(s.words)} words, ${nf.format(s.characters)} characters.`;
+      }, 1200);
+    }
+
+    input.addEventListener('input', () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    });
+    q('#wc-clear').addEventListener('click', () => {
+      input.value = '';
+      render();
+      input.focus();
+    });
+    render();
+  </script>
+</Tool>

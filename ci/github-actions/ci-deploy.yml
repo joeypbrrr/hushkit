@@ -1,0 +1,71 @@
+name: CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  # GitHub Pages project site: https://<owner>.github.io/<repo>/
+  SITE_URL: https://${{ github.repository_owner }}.github.io
+  BASE_PATH: /${{ github.event.repository.name }}
+
+jobs:
+  gates:
+    name: Gates (licences, contrast, grep, types, tests, astro check, build, e2e)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Contrast (WCAG 2.2 AA token pairs)
+        run: pnpm contrast
+      - name: Licence whitelist
+        run: pnpm licenses:check
+      - name: Grep gate
+        run: pnpm grep-gate
+      - name: TypeScript (tsc --noEmit)
+        run: pnpm typecheck
+      - name: Unit tests (vitest)
+        run: pnpm test
+      - name: Astro check
+        run: pnpm check
+      - name: Build (Pages base path)
+        run: pnpm build
+      - name: End-to-end, accessibility and performance smoke test
+        run: |
+          pnpm astro preview --port 4398 &
+          for i in $(seq 1 30); do curl -sf "http://localhost:4398${BASE_PATH}/" >/dev/null && break; sleep 1; done
+          CHROME_PATH=$(command -v google-chrome) node scripts/e2e.mjs "http://localhost:4398${BASE_PATH}"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: gates
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

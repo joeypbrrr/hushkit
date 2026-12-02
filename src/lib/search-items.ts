@@ -1,9 +1,7 @@
 import type { SearchItem } from './types';
+import { searchItems } from './registry';
 
-/**
- * Items for the site-wide search dialog.
- * Phase 5 replaces this with the registry-generated index (built from every tool's meta.ts).
- */
+/** Items for the site-wide search dialog, generated from the tool registry. */
 export function getSearchItems(): readonly SearchItem[] {
-  return [];
+  return searchItems();
 }

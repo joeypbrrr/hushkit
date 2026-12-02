@@ -1,0 +1,35 @@
+---
+import Tool from '../layouts/Tool.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import TextArea from '../components/TextArea.astro';
+import TextOutput from '../components/TextOutput.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import { CASES } from '../tools/case-converter/logic';
+import meta from '../tools/case-converter/meta';
+---
+
+<Tool tool={meta}>
+  <TextArea slot="dropzone" id="cc-text" label="Your text" rows={8} placeholder="Type or paste text here." />
+  <OptionPanel slot="options" title="Convert to">
+    <div class="md:col-span-2">
+      <SegmentedField name="cc-case" legend="Letter case" value="title" options={CASES.map((c) => ({ value: c.id, label: c.label }))} />
+    </div>
+  </OptionPanel>
+  <TextOutput slot="result" id="cc-output" title="Converted text" label="Converted text" rows={8} mono={false} visible />
+  <script>
+    import { q, qa } from '../scripts/tool-kit';
+    import { TextOutputView } from '../scripts/text-output';
+    import { CASES, convertCase, type CaseId } from '../tools/case-converter/logic';
+
+    const input = q<HTMLTextAreaElement>('#cc-text');
+    const output = new TextOutputView(q('#cc-output'));
+    const render = () => {
+      const id = q<HTMLInputElement>('input[name="cc-case"]:checked').value as CaseId;
+      const label = CASES.find((c) => c.id === id)?.label ?? id;
+      output.show({ text: convertCase(input.value, id), status: input.value ? `Converted to ${label}.` : 'Type some text to convert it.', filename: `text-${id}.txt` });
+    };
+    input.addEventListener('input', render);
+    for (const r of qa<HTMLInputElement>('input[name="cc-case"]')) r.addEventListener('change', render);
+    render();
+  </script>
+</Tool>

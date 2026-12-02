@@ -1,0 +1,108 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import BatchResults from '../components/BatchResults.astro';
+import DropZone from '../components/DropZone.astro';
+import FileList from '../components/FileList.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/merge-pdf/meta';
+---
+
+<Tool tool={meta}>
+  <DropZone slot="dropzone" id="mp-drop" accept={meta.accepts} multiple title="Drop PDF files here, or choose them" hint="Add two or more PDFs." />
+  <FileList
+    slot="files"
+    id="mp-files"
+    label="PDFs to merge, in order"
+    reorderable
+    emptyTitle="No PDFs yet"
+    emptyDescription="PDFs you add will be listed here. Put them in order with the arrow buttons or by dragging."
+  />
+  <ActionBar slot="actions" id="mp-actions" state="disabled" primaryLabel="Merge PDFs" primaryIcon="combine" runningLabel="Merging…" resetLabel="Clear" />
+  <div slot="progress" id="mp-progress-wrap" hidden><ProgressBar id="mp-progress" label="Merging" /></div>
+  <ToolError slot="result" id="mp-error" />
+  <BatchResults slot="result" id="mp-results" title="Merged PDF" />
+  <script>
+    import { getFileList, type FileListController } from '../scripts/file-list';
+    import { BatchResultsView } from '../scripts/batch-results';
+    import { ErrorView, JobControl, q, uid } from '../scripts/tool-kit';
+    import { setActionBarState } from '../scripts/ui';
+    import { pdfJob, inspectPdf } from '../tools/_shared/pdf-client';
+    import { pluralize } from '../lib/format';
+    import { sanitizeFilename } from '../lib/download';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    const bar = q('#mp-actions');
+    const listRoot = q('#mp-files');
+    const error = new ErrorView(q('#mp-error'));
+    const jobs = new JobControl({ bar, progressWrap: q('#mp-progress-wrap'), error });
+    const files = new Map<string, File>();
+    const broken = new Set<string>();
+    let list: FileListController | undefined = getFileList(listRoot);
+
+    const refresh = () => {
+      const usable = (list?.items ?? []).filter((i) => !broken.has(i.id)).length;
+      setActionBarState(bar, usable >= 2 ? 'idle' : 'disabled');
+    };
+    const reset = () => {
+      jobs.abort();
+      list?.clear();
+      files.clear();
+      broken.clear();
+      results.clear();
+      error.hide();
+      refresh();
+    };
+    const results = new BatchResultsView(q('#mp-results'), jobs, 'merged.zip', () => {
+      reset();
+      q<HTMLInputElement>('#mp-drop').focus();
+    });
+
+    listRoot.addEventListener('filelist:change', () => {
+      const ids = new Set(list?.items.map((i) => i.id));
+      for (const id of files.keys()) if (!ids.has(id)) files.delete(id);
+      for (const id of broken) if (!ids.has(id)) broken.delete(id);
+      refresh();
+    });
+
+    q('#mp-drop')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', async (e) => {
+        list ??= getFileList(listRoot);
+        const incoming = (e as CustomEvent<DropzoneFilesDetail>).detail.files.map((file) => ({ id: uid(), file }));
+        for (const { id, file } of incoming) files.set(id, file);
+        list?.add(incoming.map(({ id, file }) => ({ id, name: file.name, size: file.size, status: 'loading' as const, extra: 'counting pages…' })));
+        results.clear();
+        error.hide();
+        refresh();
+        for (const { id, file } of incoming) {
+          const info = await inspectPdf(file);
+          if (!files.has(id)) continue;
+          if ('pages' in info) list?.update(id, { status: 'ready', extra: pluralize(info.pages, 'page') });
+          else {
+            broken.add(id);
+            list?.update(id, { status: 'error', extra: '', error: info.error.replace(/^.*?failed: /, '') });
+          }
+        }
+        refresh();
+      });
+
+    q('[data-action="reset"]', bar).addEventListener('click', reset);
+    q('[data-action="primary"]', bar).addEventListener('click', async () => {
+      const ordered = (list?.items ?? []).filter((i) => !broken.has(i.id)).map((i) => files.get(i.id)).filter((f): f is File => f !== undefined);
+      if (ordered.length < 2) return;
+      results.clear();
+      const r = await jobs.run(
+        (onProgress) => pdfJob({ mode: 'merge', files: ordered }, { onProgress: (p) => onProgress(p.value, p.text), step: 'Merging PDFs' }),
+        `Merging ${pluralize(ordered.length, 'PDF')}`,
+        'Merging PDFs',
+      );
+      if (!r || r.mode !== 'merge') return;
+      const first = ordered[0]?.name ?? 'document.pdf';
+      const name = sanitizeFilename(`${first.replace(/\.pdf$/i, '')}-merged.pdf`);
+      results.show([{ name, blob: r.blob, detail: pluralize(r.pages, 'page') }], `Merged ${pluralize(ordered.length, 'file')} into one PDF with ${pluralize(r.pages, 'page')}.`);
+    });
+    refresh();
+  </script>
+</Tool>

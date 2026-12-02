@@ -1,0 +1,106 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import DropZone from '../components/DropZone.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import TextArea from '../components/TextArea.astro';
+import ToolError from '../components/ToolError.astro';
+import { ALGORITHMS } from '../tools/hash-generator/logic';
+import meta from '../tools/hash-generator/meta';
+---
+
+<Tool tool={meta} preloadMono>
+  <div slot="dropzone" class="grid gap-4">
+    <SegmentedField name="hg-source" legend="Hash" value="text" options={[{ value: 'text', label: 'Text' }, { value: 'file', label: 'A file' }]} />
+    <div data-show="text"><TextArea id="hg-text" label="Text to hash" rows={6} mono placeholder="Type or paste text. Hashes update as you type." /></div>
+    <div data-show="file" hidden><DropZone id="hg-file" accept={[]} title="Drop a file here, or choose one" hint="It is hashed in a background worker." /></div>
+  </div>
+  <div slot="actions" class="flex flex-wrap gap-2">
+    <Button variant="danger" icon="x" data-action="abort" id="hg-abort" hidden>Cancel</Button>
+  </div>
+  <div slot="progress" id="hg-progress-wrap" hidden><ProgressBar id="hg-progress" label="Hashing" /></div>
+  <ToolError slot="result" id="hg-error" />
+  <section slot="result" class="panel grid gap-3" aria-labelledby="hg-title" id="hg-results">
+    <h2 id="hg-title" class="text-xl font-semibold md:text-2xl">Hashes</h2>
+    <p role="status" aria-live="polite" class="min-h-6 text-fg-muted" id="hg-status">Type some text or choose a file.</p>
+    <div>
+      {
+        ALGORITHMS.map((a) => (
+          <div class="hash-row">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-semibold">{a}</h3>
+              <Button variant="ghost" size="sm" icon="copy" data-copy-from={`#hg-${a}`} aria-label={`Copy ${a} hash`}>Copy</Button>
+            </div>
+            <code id={`hg-${a}`} class="font-mono" data-hash={a}>—</code>
+          </div>
+        ))
+      }
+    </div>
+    <div class="field">
+      <label class="field__label" for="hg-compare">Compare with a published checksum</label>
+      <input class="control font-mono" id="hg-compare" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a checksum to verify" aria-describedby="hg-compare-result" />
+      <p id="hg-compare-result" class="field__hint" aria-live="polite"></p>
+    </div>
+  </section>
+  <script>
+    import { ErrorView, JobControl, q, qa } from '../scripts/tool-kit';
+    import { ALGORITHMS, findMatch, hashBytes, normaliseChecksum, type Algorithm } from '../tools/hash-generator/logic';
+    import { textJob } from '../tools/_shared/text-client';
+    import { formatBytes } from '../lib/format';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    const text = q<HTMLTextAreaElement>('#hg-text');
+    const status = q('#hg-status');
+    const compare = q<HTMLInputElement>('#hg-compare');
+    const compareResult = q('#hg-compare-result');
+    const error = new ErrorView(q('#hg-error'));
+    const jobs = new JobControl({ bar: q('#hg-abort').parentElement as HTMLElement, progressWrap: q('#hg-progress-wrap'), error });
+    let hashes: Partial<Record<Algorithm, string>> = {};
+    let seq = 0;
+
+    function show(h: Partial<Record<Algorithm, string>>, message: string): void {
+      hashes = h;
+      for (const a of ALGORITHMS) q(`[data-hash="${a}"]`).textContent = h[a] ?? '—';
+      status.textContent = message;
+      check();
+    }
+    function check(): void {
+      const want = normaliseChecksum(compare.value);
+      compareResult.className = 'field__hint';
+      if (!compare.value.trim()) return void (compareResult.textContent = '');
+      if (!want) return void (compareResult.textContent = 'That does not look like a SHA checksum (40 to 128 hex characters).');
+      const match = findMatch(hashes, compare.value);
+      compareResult.textContent = match ? `Match: this is the ${match} hash. The file is intact.` : 'No match. The checksum differs from every hash above.';
+      compareResult.className = match ? 'field__hint font-semibold text-success-text' : 'field__hint font-semibold text-danger-text';
+    }
+    async function hashText(): Promise<void> {
+      const mine = ++seq;
+      const bytes = new TextEncoder().encode(text.value);
+      const h = await hashBytes(bytes);
+      if (mine === seq) show(text.value ? h : {}, text.value ? `Hashed ${formatBytes(bytes.length)} of text.` : 'Type some text or choose a file.');
+    }
+    const source = () => q<HTMLInputElement>('input[name="hg-source"]:checked').value;
+    for (const r of qa<HTMLInputElement>('input[name="hg-source"]')) {
+      r.addEventListener('change', () => {
+        for (const el of qa<HTMLElement>('[data-show]')) el.hidden = el.dataset['show'] !== source();
+        jobs.abort();
+        error.hide();
+        if (source() === 'text') void hashText();
+        else show({}, 'Choose a file to hash.');
+      });
+    }
+    text.addEventListener('input', () => void hashText());
+    compare.addEventListener('input', check);
+    q('#hg-file')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', async (e) => {
+        const file = (e as CustomEvent<DropzoneFilesDetail>).detail.files[0];
+        if (!file) return;
+        show({}, `Hashing ${file.name}…`);
+        const r = await jobs.run((onProgress) => textJob({ mode: 'hash-file', file }, { onProgress: (p) => onProgress(p.value, p.text), step: 'Hashing the file' }), `Hashing ${file.name}`, 'Hashing the file');
+        if (r?.kind === 'hash') show(r.hashes, `Hashed ${file.name} (${formatBytes(file.size)}).`);
+        else show({}, 'Choose a file to hash.');
+      });
+  </script>
+</Tool>

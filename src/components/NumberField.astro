@@ -1,0 +1,25 @@
+---
+/** Labelled numeric input (inputmode numeric, min/max/step, optional unit suffix in the label). */
+interface Props {
+  id: string;
+  label: string;
+  value?: number | string;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  hint?: string;
+  disabled?: boolean;
+  class?: string;
+  /** Extra attributes for the wrapper (e.g. data-mode-show). */
+  [key: `data-${string}`]: string | undefined;
+}
+const { id, label, value, min, max, step = 1, unit, hint, disabled = false, class: className, ...rest } = Astro.props;
+const hintId = hint ? `${id}-hint` : undefined;
+---
+
+<div class:list={['field', className]} {...rest}>
+  <label class="field__label" for={id}>{label}{unit && <span class="font-normal text-fg-muted"> ({unit})</span>}</label>
+  <input class="control tabular-nums" type="number" inputmode="numeric" id={id} name={id} value={value} min={min} max={max} step={step} disabled={disabled} aria-describedby={hintId} />
+  {hint && <p id={hintId} class="field__hint">{hint}</p>}
+</div>

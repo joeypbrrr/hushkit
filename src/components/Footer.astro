@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import { site } from '../site.config';
+import { withBase } from '../lib/paths';
 
 const year = new Date().getFullYear();
 ---
@@ -28,7 +29,7 @@ const year = new Date().getFullYear();
             site.footerNav.map((item) => (
               <li>
                 <a
-                  href={item.href}
+                  href={withBase(item.href)}
                   class="inline-flex min-h-11 items-center text-fg underline decoration-border-strong decoration-1 underline-offset-4 hover:decoration-2"
                 >
                   {item.label}

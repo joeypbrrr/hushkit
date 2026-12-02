@@ -1,0 +1,32 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { site } from '../site.config';
+import { withBase } from '../lib/paths';
+import { tools } from '../lib/registry';
+---
+
+<Prose title={`About | ${site.brand}`} heading={`About ${site.brand}`} description={`Why ${site.brand} exists: ${tools.length} everyday file and text tools that run entirely in your browser, with no uploads and no tracking.`}>
+  <p>
+    Most online converters work by uploading your file to someone else’s computer. That is a poor trade for a quick resize or a
+    PDF merge, especially when the file is a contract, a medical letter or a family photo.
+  </p>
+  <p>
+    {site.brand} takes the other route. Modern browsers can decode images, edit PDFs, hash files and parse data on their own, so every
+    tool here does its work on your device. There is nothing to upload, nothing to wait for, and nothing left behind on a server.
+  </p>
+
+  <h2>Principles</h2>
+  <ul>
+    <li><strong>Local only.</strong> Files and text are processed in your browser, mostly in background workers, and never sent anywhere.</li>
+    <li><strong>No tracking.</strong> No analytics, no cookies, no third-party requests of any kind.</li>
+    <li><strong>Accessible.</strong> Every tool works with a keyboard and screen reader, on a 360-pixel phone screen or a wide monitor, in light or dark mode.</li>
+    <li><strong>Honest results.</strong> Before-and-after sizes, clear error messages that name the step that failed, and your inputs kept when something goes wrong.</li>
+    <li><strong>Open foundations.</strong> Built on permissively licensed open-source libraries, listed on the <a href={withBase('/licenses')}>licences page</a>.</li>
+  </ul>
+
+  <h2>Works offline-ish</h2>
+  <p>Once a tool page has loaded, it keeps working even if your connection drops, because there is no server step.</p>
+
+  <h2>Contact</h2>
+  <p>Found a bug or want a tool? Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
+</Prose>

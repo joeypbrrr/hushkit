@@ -1,0 +1,153 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import BatchResults from '../components/BatchResults.astro';
+import DropZone from '../components/DropZone.astro';
+import FileList from '../components/FileList.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/split-pdf/meta';
+---
+
+<Tool tool={meta}>
+  <DropZone slot="dropzone" id="sp-drop" accept={meta.accepts} title="Drop a PDF here, or choose one" />
+  <FileList slot="files" id="sp-files" label="PDF to split" emptyTitle="No PDF yet" emptyDescription="The PDF you choose will appear here with its page count." />
+  <OptionPanel slot="options" title="How to split">
+    <div class="md:col-span-2">
+      <SegmentedField
+        name="sp-how"
+        legend="Split mode"
+        value="each"
+        options={[
+          { value: 'each', label: 'Every page' },
+          { value: 'extract', label: 'Extract pages' },
+          { value: 'ranges', label: 'By ranges' },
+        ]}
+      />
+    </div>
+    <div class="field md:col-span-2" id="sp-ranges-field" hidden>
+      <label class="field__label" for="sp-ranges">Pages</label>
+      <input class="control" id="sp-ranges" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1-2" aria-describedby="sp-ranges-hint sp-ranges-error" />
+      <p class="field__hint" id="sp-ranges-hint">For example “1-3, 5, 8-”. “8-” means page 8 to the end.</p>
+      <p class="field__error" id="sp-ranges-error" hidden></p>
+    </div>
+    <p class="field__hint md:col-span-2" id="sp-mode-hint" aria-live="polite"></p>
+  </OptionPanel>
+  <ActionBar slot="actions" id="sp-actions" state="disabled" primaryLabel="Split PDF" primaryIcon="scissors" runningLabel="Splitting…" resetLabel="Clear" />
+  <div slot="progress" id="sp-progress-wrap" hidden><ProgressBar id="sp-progress" label="Splitting" /></div>
+  <ToolError slot="result" id="sp-error" />
+  <BatchResults slot="result" id="sp-results" title="Split result" />
+  <script>
+    import { getFileList } from '../scripts/file-list';
+    import { BatchResultsView } from '../scripts/batch-results';
+    import { ErrorView, JobControl, q, qa, uid } from '../scripts/tool-kit';
+    import { setActionBarState } from '../scripts/ui';
+    import { pdfJob, inspectPdf } from '../tools/_shared/pdf-client';
+    import { parseRanges } from '../tools/split-pdf/logic';
+    import { pluralize } from '../lib/format';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    const HINTS: Record<string, string> = {
+      each: 'Makes one PDF per page and packs them into a ZIP.',
+      extract: 'Copies the pages you list into one new PDF, in the order you list them.',
+      ranges: 'Makes one PDF for each range you list, packed into a ZIP.',
+    };
+    const bar = q('#sp-actions');
+    const listRoot = q('#sp-files');
+    const rangesInput = q<HTMLInputElement>('#sp-ranges');
+    const rangesError = q('#sp-ranges-error');
+    const error = new ErrorView(q('#sp-error'));
+    const jobs = new JobControl({ bar, progressWrap: q('#sp-progress-wrap'), error });
+    let current: { id: string; file: File; pages: number } | null = null;
+
+    const how = () => q<HTMLInputElement>('input[name="sp-how"]:checked').value as 'each' | 'extract' | 'ranges';
+    const validate = (): boolean => {
+      if (!current || how() === 'each') {
+        rangesError.hidden = true;
+        rangesInput.removeAttribute('aria-invalid');
+        return true;
+      }
+      try {
+        parseRanges(rangesInput.value, current.pages);
+        rangesError.hidden = true;
+        rangesInput.removeAttribute('aria-invalid');
+        return true;
+      } catch (e) {
+        rangesError.textContent = e instanceof Error ? e.message : String(e);
+        rangesError.hidden = false;
+        rangesInput.setAttribute('aria-invalid', 'true');
+        return false;
+      }
+    };
+    const refresh = () => setActionBarState(bar, current && current.pages > 0 && validate() ? 'idle' : 'disabled');
+    const syncMode = () => {
+      q('#sp-ranges-field').hidden = how() === 'each';
+      q('#sp-mode-hint').textContent = HINTS[how()] ?? '';
+      refresh();
+    };
+    const reset = () => {
+      jobs.abort();
+      getFileList(listRoot)?.clear();
+      current = null;
+      results.clear();
+      error.hide();
+      refresh();
+    };
+    const results = new BatchResultsView(q('#sp-results'), jobs, 'split.zip', () => {
+      reset();
+      q<HTMLInputElement>('#sp-drop').focus();
+    });
+
+    for (const r of qa<HTMLInputElement>('input[name="sp-how"]')) r.addEventListener('change', syncMode);
+    rangesInput.addEventListener('input', refresh);
+    listRoot.addEventListener('filelist:change', () => {
+      if (current && !getFileList(listRoot)?.items.some((i) => i.id === current?.id)) current = null;
+      refresh();
+    });
+
+    q('#sp-drop')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', async (e) => {
+        const file = (e as CustomEvent<DropzoneFilesDetail>).detail.files[0];
+        if (!file) return;
+        const list = getFileList(listRoot);
+        list?.clear();
+        results.clear();
+        error.hide();
+        const id = uid();
+        current = { id, file, pages: 0 };
+        list?.add([{ id, name: file.name, size: file.size, status: 'loading', extra: 'counting pages…' }]);
+        refresh();
+        const info = await inspectPdf(file);
+        if (current?.id !== id) return;
+        if ('pages' in info) {
+          current.pages = info.pages;
+          list?.update(id, { status: 'ready', extra: pluralize(info.pages, 'page') });
+          if (how() !== 'each' && rangesInput.value === '1-2') rangesInput.value = info.pages > 1 ? `1-${Math.min(2, info.pages)}` : '1';
+        } else {
+          list?.update(id, { status: 'error', extra: '', error: info.error.replace(/^.*?failed: /, '') });
+        }
+        refresh();
+      });
+
+    q('[data-action="reset"]', bar).addEventListener('click', reset);
+    q('[data-action="primary"]', bar).addEventListener('click', async () => {
+      if (!current || !validate()) return;
+      results.clear();
+      const r = await jobs.run(
+        (onProgress) =>
+          pdfJob({ mode: 'split', file: current!.file, how: how(), ranges: rangesInput.value }, { onProgress: (p) => onProgress(p.value, p.text), step: 'Splitting the PDF' }),
+        `Splitting ${current.file.name}`,
+        'Splitting the PDF',
+      );
+      if (!r || r.mode !== 'split') return;
+      results.show(
+        [{ name: r.name, blob: r.blob, detail: r.files > 1 ? `ZIP with ${pluralize(r.files, 'PDF')}` : 'PDF' }],
+        r.files > 1 ? `Split into ${pluralize(r.files, 'PDF')}, packed into one ZIP.` : 'Your new PDF is ready.',
+      );
+    });
+    syncMode();
+  </script>
+</Tool>

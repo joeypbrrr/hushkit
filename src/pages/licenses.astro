@@ -1,0 +1,55 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { site } from '../site.config';
+import { fontLicenses, shippedPackages } from '../lib/licenses.server';
+
+const packages = shippedPackages();
+const fonts = fontLicenses();
+---
+
+<Prose title={`Open-source licences | ${site.brand}`} heading="Open-source licences" description={`The open-source software and fonts that ${site.brand} ships to your browser, with their full licence texts.`}>
+  <p>
+    {site.brand}’s own code is original. It ships with the open-source components below, each under its own licence. This list is
+    generated at build time from the packages actually bundled into the site.
+  </p>
+
+  <h2>Software</h2>
+  <ul>
+    {
+      packages.map((p) => (
+        <li>
+          <strong>{p.name}</strong> {p.version} ({p.license}){p.homepage && <> · <a href={p.homepage} rel="noopener noreferrer">{p.homepage.replace(/^https?:\/\//, '')}</a></>}
+        </li>
+      ))
+    }
+  </ul>
+  <p>
+    Note: <code>pako</code> above is a small compatibility shim written for {site.brand} (MIT). It replaces the original pako package
+    for pdf-lib and uses fflate for compression.
+  </p>
+
+  <h2>Fonts</h2>
+  <ul>{fonts.map((f) => <li><strong>{f.name}</strong> ({f.license}), self-hosted</li>)}</ul>
+
+  <h2>Icons</h2>
+  <p>Icons are from Lucide (ISC licence), inlined as SVG at build time.</p>
+
+  <h2>Full licence texts</h2>
+  {
+    packages.map((p) => (
+      <details class="faq__item">
+        <summary class="faq__summary">{p.name} {p.version}</summary>
+        <pre class="faq__answer overflow-x-auto whitespace-pre-wrap text-sm">{p.licenseText}</pre>
+        {p.notice && <pre class="faq__answer overflow-x-auto whitespace-pre-wrap text-sm">{p.notice}</pre>}
+      </details>
+    ))
+  }
+  {
+    fonts.map((f) => (
+      <details class="faq__item">
+        <summary class="faq__summary">{f.name}</summary>
+        <pre class="faq__answer overflow-x-auto whitespace-pre-wrap text-sm">{f.text}</pre>
+      </details>
+    ))
+  }
+</Prose>

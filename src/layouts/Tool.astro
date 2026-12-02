@@ -11,34 +11,45 @@ import Callout from '../components/Callout.astro';
 import FaqList from '../components/FaqList.astro';
 import Icon from '../components/Icon.astro';
 import ToolCard from '../components/ToolCard.astro';
-import { site, siteUrl } from '../site.config';
-import type { CategoryMeta, FaqEntry, ToolMeta } from '../lib/types';
+import { site } from '../site.config';
+import { getCategory } from '../lib/categories';
+import { categoryTitle as catTitle, relatedTools } from '../lib/registry';
+import { absoluteUrl } from '../lib/paths';
+import type { CategoryMeta, FaqEntry, ToolDefinition, ToolMeta } from '../lib/types';
 
 interface Props {
-  tool: ToolMeta;
-  category: CategoryMeta;
+  /** A registry tool (category, FAQs and related tools are resolved from it), or an explicit shell (styleguide). */
+  tool: ToolDefinition | ToolMeta;
+  category?: CategoryMeta;
   /** Exactly 3 per the spec. */
-  faqs: readonly FaqEntry[];
+  faqs?: readonly FaqEntry[];
   /** Up to 4 related tools. */
   related?: readonly ToolMeta[];
   /** For related-card category badges. */
   categories?: readonly CategoryMeta[];
   noindex?: boolean;
+  /** Preload the mono face (code/number heavy tools). */
+  preloadMono?: boolean;
 }
-const { tool, category, faqs, related = [], categories = [], noindex = false } = Astro.props;
+const isDef = (t: ToolDefinition | ToolMeta): t is ToolDefinition => 'faqs' in t;
+const { tool, noindex = false, preloadMono = false } = Astro.props;
+const category = Astro.props.category ?? getCategory(tool.category);
+const faqs = Astro.props.faqs ?? (isDef(tool) ? tool.faqs : []);
+const related = Astro.props.related ?? (isDef(tool) ? relatedTools(tool) : []);
+const categories = Astro.props.categories;
 
 if (faqs.length !== 3) throw new Error(`Tool "${tool.slug}" must have exactly 3 FAQ entries (has ${faqs.length}).`);
 if (related.length > 4) throw new Error(`Tool "${tool.slug}" has ${related.length} related tools (max 4).`);
 
 const title = `${tool.title} | ${site.brand}`;
-const categoryTitle = (slug: string) => categories.find((c) => c.slug === slug)?.title;
+const categoryTitle = (slug: string) => (categories ? categories.find((c) => c.slug === slug)?.title : catTitle(slug));
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: tool.title,
   description: tool.description,
-  url: new URL(`/${tool.slug}`, siteUrl).href,
+  url: absoluteUrl(`/${tool.slug}`, Astro.site?.href ?? `https://${site.domain}`),
   applicationCategory: 'UtilitiesApplication',
   operatingSystem: 'Any (runs in a web browser)',
   isAccessibleForFree: true,
@@ -47,7 +58,7 @@ const jsonLd = {
 const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 ---
 
-<Base title={title} description={tool.description} noindex={noindex}>
+<Base title={title} description={tool.description} noindex={noindex} preloadMono={preloadMono}>
   <div class="mx-auto max-w-page px-4 pb-16 md:px-6 lg:px-8">
     <div class="pt-2 md:pt-4">
       <Breadcrumb

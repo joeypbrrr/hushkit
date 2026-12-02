@@ -3,3 +3,8 @@
 # processes images at build time, so we skip it entirely to keep the tree whitelist-clean.
 ignoredOptionalDependencies:
   - sharp
+
+# pdf-lib depends on pako (MIT AND Zlib). Zlib is not on the runtime whitelist, so pako is replaced
+# by a tiny fflate-backed shim (shims/pako, MIT, original code) exposing the deflate/inflate pdf-lib uses.
+overrides:
+  pako: file:./shims/pako

@@ -1,0 +1,105 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ActionBar from '../components/ActionBar.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import TextOutput from '../components/TextOutput.astro';
+import TextSource from '../components/TextSource.astro';
+import Toggle from '../components/Toggle.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/format-json/meta';
+---
+
+<Tool tool={meta} preloadMono>
+  <TextSource
+    slot="dropzone"
+    id="fj-source"
+    label="JSON input"
+    accept={meta.accepts}
+    placeholder='{"paste": "your JSON here"}'
+    hint="Press Ctrl+Enter (⌘+Enter on Mac) to format."
+    fileTitle="Or drop a .json file here, or choose one"
+  />
+  <OptionPanel slot="options" title="Options">
+    <SegmentedField
+      name="fj-indent"
+      legend="Indentation"
+      value="2"
+      options={[
+        { value: '2', label: '2 spaces' },
+        { value: '4', label: '4 spaces' },
+        { value: 'tab', label: 'Tabs' },
+        { value: 'min', label: 'Minify' },
+      ]}
+    />
+    <Toggle id="fj-sort" label="Sort keys A to Z" hint="Array order is never changed." />
+  </OptionPanel>
+  <ActionBar slot="actions" id="fj-actions" state="disabled" primaryLabel="Format JSON" primaryIcon="braces" runningLabel="Formatting…" resetLabel="Clear" />
+  <div slot="progress" id="fj-progress-wrap" hidden><ProgressBar id="fj-progress" label="Formatting" /></div>
+  <ToolError slot="result" id="fj-error" />
+  <TextOutput slot="result" id="fj-output" title="Formatted JSON" label="Formatted JSON" />
+  <script>
+    import { ErrorView, JobControl, q, qa } from '../scripts/tool-kit';
+    import { setActionBarState } from '../scripts/ui';
+    import { TextSourceView } from '../scripts/text-source';
+    import { TextOutputView } from '../scripts/text-output';
+    import { textJob } from '../tools/_shared/text-client';
+    import { formatBytes } from '../lib/format';
+    import { suffixFilename } from '../lib/download';
+    import type { Indent } from '../tools/format-json/logic';
+
+    const bar = q('#fj-actions');
+    const error = new ErrorView(q('#fj-error'));
+    const jobs = new JobControl({ bar, progressWrap: q('#fj-progress-wrap'), error });
+    const output = new TextOutputView(q('#fj-output'));
+    const source = new TextSourceView(q('#fj-source'), () => {
+      setActionBarState(bar, source.value ? 'idle' : 'disabled');
+    });
+
+    async function run(): Promise<void> {
+      const value = source.value;
+      if (!value || jobs.busy) return;
+      const indent = q<HTMLInputElement>('input[name="fj-indent"]:checked').value as Indent;
+      const r = await jobs.run(
+        (onProgress) =>
+          textJob({ mode: 'json', source: value, indent, sortKeys: q<HTMLInputElement>('#fj-sort').checked }, { onProgress: (p) => onProgress(p.value, p.text), step: 'Formatting JSON' }),
+        'Formatting JSON',
+        'Formatting JSON',
+      );
+      if (!r || r.kind !== 'text') {
+        if (!r) output.hide();
+        return;
+      }
+      const name = source.name ? suffixFilename(source.name, indent === 'min' ? 'min' : 'formatted', 'json') : indent === 'min' ? 'minified.json' : 'formatted.json';
+      output.show({
+        text: r.preview,
+        blob: r.blob,
+        truncated: r.truncated,
+        filename: name,
+        status: `Valid JSON. ${formatBytes(r.inputBytes)} in, ${formatBytes(r.blob.size)} out.`,
+      });
+    }
+
+    q('[data-action="primary"]', bar).addEventListener('click', () => void run());
+    q('[data-action="reset"]', bar).addEventListener('click', () => {
+      jobs.abort();
+      source.clear();
+      output.hide();
+      error.hide();
+      source.textarea.focus();
+    });
+    source.textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        void run();
+      }
+    });
+    for (const el of qa<HTMLInputElement>('input[name="fj-indent"], #fj-sort')) {
+      el.addEventListener('change', () => {
+        if (!q('#fj-output').hidden) void run();
+      });
+    }
+    setActionBarState(bar, source.value ? 'idle' : 'disabled');
+  </script>
+</Tool>

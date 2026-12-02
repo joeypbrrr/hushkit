@@ -1,0 +1,127 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Button from '../components/Button.astro';
+import DropZone from '../components/DropZone.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import TextArea from '../components/TextArea.astro';
+import TextOutput from '../components/TextOutput.astro';
+import Toggle from '../components/Toggle.astro';
+import ToolError from '../components/ToolError.astro';
+import meta from '../tools/base64/meta';
+---
+
+<Tool tool={meta} preloadMono>
+  <div slot="dropzone" class="grid gap-4">
+    <SegmentedField
+      name="b64-mode"
+      legend="What do you want to do?"
+      value="encode"
+      options={[
+        { value: 'encode', label: 'Encode text' },
+        { value: 'decode', label: 'Decode text' },
+        { value: 'file', label: 'Encode a file' },
+        { value: 'tofile', label: 'Decode to a file' },
+      ]}
+    />
+    <div data-show="encode decode tofile">
+      <TextArea id="b64-text" label="Input" rows={8} mono placeholder="Type or paste here." />
+    </div>
+    <div data-show="file" hidden>
+      <DropZone id="b64-file" accept={[]} title="Drop a file here, or choose one" hint="It is encoded in a background worker." />
+    </div>
+  </div>
+  <OptionPanel slot="options" title="Options">
+    <Toggle id="b64-urlsafe" label="URL-safe alphabet (- and _, no padding)" />
+    <div data-show="file" hidden><Toggle id="b64-dataurl" label="Output a data: URL" /></div>
+    <div class="field" data-show="tofile" hidden>
+      <label class="field__label" for="b64-name">File name</label>
+      <input class="control" id="b64-name" type="text" value="decoded.bin" autocomplete="off" spellcheck="false" />
+    </div>
+  </OptionPanel>
+  <div slot="actions" class="flex flex-wrap gap-2" data-show="tofile" hidden>
+    <Button icon="download" id="b64-decode-file" class="w-full md:w-auto">Decode and download</Button>
+  </div>
+  <div slot="actions" class="flex flex-wrap gap-2" data-show="file" hidden>
+    <Button variant="danger" icon="x" id="b64-abort" hidden>Cancel</Button>
+  </div>
+  <div slot="progress" id="b64-progress-wrap" hidden><ProgressBar id="b64-progress" label="Encoding" /></div>
+  <ToolError slot="result" id="b64-error" />
+  <TextOutput slot="result" id="b64-output" title="Result" label="Result" rows={8} />
+  <script>
+    import { ErrorView, JobControl, q, qa } from '../scripts/tool-kit';
+    import { TextOutputView } from '../scripts/text-output';
+    import { base64ToBytes, decodeText, encodeText } from '../tools/base64/logic';
+    import { textJob } from '../tools/_shared/text-client';
+    import { downloadBlob, sanitizeFilename, suffixFilename } from '../lib/download';
+    import { formatBytes } from '../lib/format';
+    import type { DropzoneFilesDetail } from '../scripts/dropzone';
+
+    const input = q<HTMLTextAreaElement>('#b64-text');
+    const output = new TextOutputView(q('#b64-output'));
+    const error = new ErrorView(q('#b64-error'));
+    // A hidden stand-in action bar lets JobControl drive the Cancel button for file jobs.
+    const abortBtn = q('#b64-abort');
+    const fakeBar = abortBtn.parentElement as HTMLElement;
+    abortBtn.dataset['action'] = 'abort';
+    const jobs = new JobControl({ bar: fakeBar, progressWrap: q('#b64-progress-wrap'), error });
+    const mode = () => q<HTMLInputElement>('input[name="b64-mode"]:checked').value;
+    const urlSafe = () => q<HTMLInputElement>('#b64-urlsafe').checked;
+
+    function sync(): void {
+      const m = mode();
+      for (const el of qa<HTMLElement>('[data-show]')) el.hidden = !(el.dataset['show'] ?? '').split(' ').includes(m);
+      error.hide();
+      if (m === 'file' || m === 'tofile') output.hide();
+      input.placeholder = m === 'encode' ? 'Type or paste text to encode.' : 'Paste Base64 here.';
+      live();
+    }
+
+    function live(): void {
+      const m = mode();
+      if (m !== 'encode' && m !== 'decode') return;
+      try {
+        const text = m === 'encode' ? encodeText(input.value, urlSafe()) : decodeText(input.value);
+        error.hide();
+        output.show({ text, status: input.value ? (m === 'encode' ? 'Encoded as Base64.' : 'Decoded to text.') : 'Type or paste to see the result.', filename: m === 'encode' ? 'encoded.txt' : 'decoded.txt' });
+      } catch (e) {
+        error.showError(e, 'Decoding Base64', false);
+        output.hide();
+      }
+    }
+
+    input.addEventListener('input', live);
+    q('#b64-urlsafe').addEventListener('change', live);
+    for (const r of qa<HTMLInputElement>('input[name="b64-mode"]')) r.addEventListener('change', sync);
+
+    q('#b64-file')
+      .closest<HTMLElement>('[data-dropzone]')
+      ?.addEventListener('dropzone:files', async (e) => {
+        const file = (e as CustomEvent<DropzoneFilesDetail>).detail.files[0];
+        if (!file) return;
+        abortBtn.hidden = false;
+        const r = await jobs.run(
+          (onProgress) =>
+            textJob({ mode: 'base64-file', file, urlSafe: urlSafe(), dataUrl: q<HTMLInputElement>('#b64-dataurl').checked }, { onProgress: (p) => onProgress(p.value, p.text), step: 'Encoding the file' }),
+          `Encoding ${file.name}`,
+          'Encoding the file',
+        );
+        abortBtn.hidden = true;
+        if (!r || r.kind !== 'text') return;
+        output.show({ text: r.preview, blob: r.blob, truncated: r.truncated, filename: suffixFilename(file.name, 'base64', 'txt'), status: `${file.name} (${formatBytes(file.size)}) encoded: ${formatBytes(r.blob.size)} of text.` });
+      });
+
+    q('#b64-decode-file').addEventListener('click', () => {
+      try {
+        const bytes = base64ToBytes(input.value);
+        const mime = /^data:([^;,]+)/i.exec(input.value.trim())?.[1] ?? 'application/octet-stream';
+        error.hide();
+        downloadBlob(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }), sanitizeFilename(q<HTMLInputElement>('#b64-name').value, 'decoded.bin'));
+      } catch (e) {
+        error.showError(e, 'Decoding Base64');
+      }
+    });
+    sync();
+  </script>
+</Tool>

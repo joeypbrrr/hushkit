@@ -4,8 +4,15 @@ import { siteUrl } from './src/site.config.ts';
 import tailwindcss from '@tailwindcss/vite';
 
 
+// Deployment target. Defaults to the production domain at the root; the GitHub Pages workflow sets
+// SITE_URL=https://joeypbrrr.github.io and BASE_PATH=/hushkit so every route, asset and worker URL
+// is emitted under /hushkit/.
+const site = process.env.SITE_URL || siteUrl;
+const base = process.env.BASE_PATH || '/';
+
 export default defineConfig({
-  site: siteUrl,
+  site,
+  base,
   output: 'static',
   trailingSlash: 'never',
   build: {
