@@ -42,18 +42,16 @@ const isCurrent = (href: string) => href !== '/' && !href.includes('#') && href 
     </nav>
 
     <div class="ms-auto flex items-center gap-1">
-      <!--
-        Stub: the search dialog ships in Phase 5. Kept in the tab order but marked
-        aria-disabled so assistive tech reports it honestly. Phase 5 wires [data-search-trigger].
-      -->
       <button
         type="button"
         class="search-trigger inline-flex size-11 items-center justify-center rounded-md border border-transparent text-fg hover:bg-surface-sunken active:bg-border md:w-auto md:gap-2 md:border-border-strong md:px-3"
-        data-search-trigger
-        aria-disabled="true"
+        data-search-trigger="site-search"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
       >
         <Icon name="search" />
-        <span class="sr-only md:not-sr-only md:text-sm md:font-medium">Search<span class="sr-only"> tools (not available yet)</span></span>
+        <span class="sr-only md:not-sr-only md:text-sm md:font-medium">Search<span class="sr-only"> tools</span></span>
+        <kbd class="hidden lg:inline" aria-hidden="true">Ctrl K</kbd>
       </button>
 
       <ThemeToggle />
@@ -83,9 +81,6 @@ const isCurrent = (href: string) => href !== '/' && !href.includes('#') && href 
   }
   .nav-toggle[aria-expanded='true'] .icon-close {
     display: block;
-  }
-  .search-trigger[aria-disabled='true'] {
-    color: var(--fg-muted);
   }
 
   /* Below 768px the nav is a drawer under the header. Without JS it simply stays visible. */

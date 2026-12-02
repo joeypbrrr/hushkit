@@ -1,0 +1,51 @@
+---
+import Button from './Button.astro';
+import EmptyState from './EmptyState.astro';
+import ErrorState from './ErrorState.astro';
+import type { SearchItem } from '../lib/types';
+
+interface Props {
+  /** Unique id; triggers reference it with data-search-trigger="<id>". */
+  id: string;
+  items: readonly SearchItem[];
+  title?: string;
+}
+const { id, items, title = 'Search tools' } = Astro.props;
+// "<" escaped so the JSON can never end the script element.
+const itemsJson = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<dialog class="search-dialog" id={id} data-search-dialog data-state="ready" aria-labelledby={`${id}-label`}>
+  <div class="grid gap-3 border-b border-border p-3 md:p-4">
+    <div class="flex items-center justify-between gap-2">
+      <label id={`${id}-label`} for={`${id}-input`} class="ps-1 text-lg font-semibold">{title}</label>
+      <Button variant="ghost" icon="x" data-search-close aria-label="Close search"></Button>
+    </div>
+    <input
+      id={`${id}-input`}
+      class="control"
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      spellcheck="false"
+      aria-controls={`${id}-results`}
+      aria-describedby={`${id}-status`}
+      data-search-input
+    />
+    <p id={`${id}-status`} class="text-sm text-fg-muted" role="status" aria-live="polite" data-search-status></p>
+  </div>
+
+  <ul id={`${id}-results`} class="search-dialog__results" aria-label="Results" data-search-results></ul>
+
+  <div class="p-3 pt-0" data-search-empty hidden>
+    <EmptyState title="No matching tools" description="Try a different word, like “pdf”, “image” or “json”." icon="search" level={3} />
+  </div>
+  <div class="p-3 pt-0" data-search-error hidden>
+    <ErrorState step="Loading the tool list" message="The search list couldn’t be read." retryLabel="Reload page" inputsKept={false} level={3} />
+  </div>
+
+  <p class="border-t border-border px-4 py-2 text-xs text-fg-muted">
+    <kbd>Esc</kbd> closes · <kbd>↑</kbd> <kbd>↓</kbd> moves between results · <kbd>Enter</kbd> opens
+  </p>
+  <script type="application/json" data-search-items set:html={itemsJson}></script>
+</dialog>

@@ -93,6 +93,29 @@
   --on-accent: var(--color-neutral-950);
   --accent-fg: light-dark(var(--color-accent-800), var(--color-accent-300));
 
+  /* Status roles. Each status pairs a tinted bg with a high-contrast fg; meaning is never colour-only
+     (components always add an icon + text label). Hues: info 250, warn 80, danger 25, success 150. */
+  --info-bg: light-dark(oklch(0.96 0.015 250), oklch(0.28 0.05 250));
+  --info-border: light-dark(oklch(0.72 0.1 250), oklch(0.55 0.1 250));
+  --info-fg: light-dark(oklch(0.37 0.104 250), oklch(0.9 0.04 250));
+  --warn-bg: light-dark(oklch(0.97 0.037 90), oklch(0.3 0.06 80));
+  --warn-border: light-dark(oklch(0.75 0.14 80), oklch(0.6 0.12 80));
+  --warn-fg: light-dark(oklch(0.4 0.086 70), oklch(0.92 0.06 90));
+  --danger-bg: light-dark(oklch(0.965 0.017 20), oklch(0.28 0.06 25));
+  --danger-border: light-dark(oklch(0.7 0.15 25), oklch(0.58 0.15 25));
+  --danger-fg: light-dark(oklch(0.4 0.15 25), oklch(0.9 0.05 20));
+  --success-bg: light-dark(oklch(0.965 0.04 150), oklch(0.28 0.05 150));
+  --success-border: light-dark(oklch(0.7 0.13 150), oklch(0.55 0.12 150));
+  --success-fg: light-dark(oklch(0.36 0.09 150), oklch(0.9 0.06 150));
+
+  /* solid danger (destructive buttons) and status text used directly on page surfaces */
+  --danger: light-dark(oklch(0.52 0.2 25), oklch(0.72 0.17 25));
+  --danger-hover: light-dark(oklch(0.45 0.18 25), oklch(0.8 0.114 25));
+  --danger-active: light-dark(oklch(0.38 0.15 25), oklch(0.86 0.075 25));
+  --on-danger: light-dark(var(--color-white), var(--color-neutral-950));
+  --danger-text: light-dark(oklch(0.46 0.186 25), oklch(0.8 0.114 25));
+  --success-text: light-dark(oklch(0.42 0.11 150), oklch(0.82 0.14 150));
+
   --shadow-color: light-dark(oklch(0.25 0.06 290 / 0.14), oklch(0 0 0 / 0.5));
 }
 :root[data-theme='light'] {
@@ -121,6 +144,24 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-fg: var(--accent-fg);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-info-fg: var(--info-fg);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-border: var(--warn-border);
+  --color-warn-fg: var(--warn-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-danger-fg: var(--danger-fg);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-success-fg: var(--success-fg);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-active: var(--danger-active);
+  --color-on-danger: var(--on-danger);
+  --color-danger-text: var(--danger-text);
+  --color-success-text: var(--success-text);
 }
 
 /* ---- 3. Scale ---------------------------------------------------------------------- */

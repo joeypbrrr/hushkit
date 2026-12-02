@@ -1,9 +1,9 @@
-# Localkit (working title)
+# Hushkit (placeholder brand)
 
 Privacy-first utility site: every tool runs entirely in the browser. No uploads, no backend,
 no accounts, no third-party requests at runtime. Astro 5 (static) + Tailwind 4 + strict TypeScript.
 
-**Status: Phase 1 (scaffold) done.** Tools, component library, search, registry build and legal pages come in later phases.
+**Status: Phase 2 (design system) done.** Visit `/styleguide` (noindex) for every component in every state, plus `/styleguide/tool-shell` and `/styleguide/category-shell`. Tools (Phase 3+), registry/search index and legal pages come later.
 
 ## Commands
 
@@ -41,3 +41,19 @@ See `scripts/check-licenses.ts`. `dependencies` = shipped to users (strict white
 `devDependencies` = build tooling (hard bans enforced; off-whitelist permissive items are listed in a
 review table that needs the owner's sign-off). Fonts: Inter + JetBrains Mono (OFL-1.1) in `src/assets/fonts/`
 with their licence files. Icons: Lucide (ISC), inlined at build time from `lucide-static`.
+
+## Components (Phase 2)
+
+All in `src/components/`, typed props, hand-written CSS in `src/styles/components.css`.
+Header, Footer, SearchDialog, CategoryCard, ToolCard, DropZone, FileList, OptionPanel
+(+ RangeField, SelectField, SegmentedField), ActionBar, ProgressBar, ResultPanel, Callout, FaqList,
+Breadcrumb, EmptyState, ErrorState, Toast (+ ToastView), Toggle (switch), ThemeToggle, Button, Icon, Logo.
+Layouts: `Base`, `Tool` (h1, dropzone/options/actions/progress/result slots, keep-your-original warning,
+3 FAQs, 4 related, JSON-LD), `Category`.
+
+Runtime helpers live in `src/scripts/` (`ui.ts` is the only script loaded on every page; it wires dropzones,
+file lists, the search dialog, range outputs and aria-disabled handling and exports `setActionBarState` and
+`setProgress`; `toast.ts` exports `showToast`). Pure logic is in `src/lib/` with vitest coverage.
+
+The state matrix is proven on `/styleguide` using `data-force="hover|active|focus|disabled|dragging"`
+(styleguide only; production never sets it).

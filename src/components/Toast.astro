@@ -1,0 +1,13 @@
+---
+/**
+ * Toast region (render ONCE, in Base.astro) plus the template scripts/toast.ts clones.
+ * The region is an assertive live region, so new toasts are announced immediately.
+ */
+import ToastView from './ToastView.astro';
+---
+
+<div class="toast-region" data-toast-region role="region" aria-label="Notifications" aria-live="assertive" aria-atomic="false"></div>
+<template data-toast-template-info><ToastView kind="info" /></template>
+<template data-toast-template-success><ToastView kind="success" /></template>
+<template data-toast-template-warn><ToastView kind="warn" /></template>
+<template data-toast-template-danger><ToastView kind="danger" /></template>

@@ -1,0 +1,61 @@
+---
+import Button from './Button.astro';
+import { formatBytes, formatSavings } from '../lib/format';
+
+interface Props {
+  id: string;
+  title?: string;
+  /** Sizes in bytes; both required to show the comparison. */
+  beforeBytes?: number;
+  afterBytes?: number;
+  downloadLabel?: string;
+  copyLabel?: string;
+  startOverLabel?: string;
+  /** 'empty' hides the panel's content area until a result exists. */
+  state?: 'empty' | 'loading' | 'ready' | 'error';
+  /** One-sentence summary announced politely when the result lands. */
+  statusText?: string;
+  force?: string;
+}
+const {
+  id,
+  title = 'Result',
+  beforeBytes,
+  afterBytes,
+  downloadLabel = 'Download',
+  copyLabel,
+  startOverLabel = 'Start over',
+  state = 'ready',
+  statusText,
+  force,
+} = Astro.props;
+const hasSizes = beforeBytes !== undefined && afterBytes !== undefined;
+---
+
+<section class="panel" id={id} data-result data-state={state} aria-labelledby={`${id}-title`} hidden={state === 'empty'}>
+  <h2 id={`${id}-title`} class="text-xl font-semibold md:text-2xl">{title}</h2>
+  <p role="status" aria-live="polite" data-result-status class="mt-1 min-h-6 text-fg-muted">{statusText}</p>
+
+  {
+    hasSizes && state === 'ready' && (
+      <dl class="mt-4 grid grid-cols-1 gap-2 min-[30rem]:grid-cols-3">
+        <div class="stat"><dt>Before</dt><dd data-before>{formatBytes(beforeBytes)}</dd></div>
+        <div class="stat"><dt>After</dt><dd data-after>{formatBytes(afterBytes)}</dd></div>
+        <div class="stat">
+          <dt>Change</dt>
+          <dd class:list={[afterBytes <= beforeBytes ? 'text-success-text' : 'text-danger-text']} data-change>
+            {formatSavings(beforeBytes, afterBytes)}
+          </dd>
+        </div>
+      </dl>
+    )
+  }
+
+  <div class="mt-4 empty:hidden" data-result-preview><slot name="preview" /></div>
+
+  <div class="mt-4 flex flex-wrap gap-2">
+    <Button icon="download" data-action="download" loading={state === 'loading'} disabled={state === 'error'} force={force} class="w-full md:w-auto">{downloadLabel}</Button>
+    {copyLabel && <Button variant="secondary" icon="copy" data-action="copy" disabled={state === 'error'} class="flex-1 md:flex-none">{copyLabel}</Button>}
+    <Button variant="ghost" icon="rotate-ccw" data-action="reset" class="flex-1 md:flex-none">{startOverLabel}</Button>
+  </div>
+</section>

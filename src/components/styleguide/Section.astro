@@ -1,0 +1,21 @@
+---
+/** Styleguide-only section with an anchored h2, a props/states note and a content slot. */
+interface Props {
+  id: string;
+  title: string;
+  /** Typed props summary, e.g. "id, accept, multiple, disabled, loading, error". */
+  props?: string;
+  /** Which states apply and which don't (and why). */
+  states?: string;
+}
+const { id, title, props, states } = Astro.props;
+---
+
+<section id={id} aria-labelledby={`${id}-h`} class="grid gap-4 border-t border-border pt-8">
+  <div class="grid gap-1">
+    <h2 id={`${id}-h`}>{title}</h2>
+    {props && <p class="text-sm text-fg-muted"><strong class="text-fg">Props:</strong> <code>{props}</code></p>}
+    {states && <p class="text-sm text-fg-muted"><strong class="text-fg">States:</strong> {states}</p>}
+  </div>
+  <slot />
+</section>

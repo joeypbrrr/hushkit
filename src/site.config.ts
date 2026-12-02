@@ -2,8 +2,8 @@
  * Single source of truth for site identity and legal details.
  *
  * ┌──────────────────────────────────────────────────────────────────────────────────────┐
- * │ TODO(placeholder): every value marked PLACEHOLDER below was NOT supplied yet.        │
- * │ They are neutral working defaults so the site builds. Replace them in this one file. │
+ * │ TODO(placeholder): brand, domain, positioning, holder and email are stand-ins.       │
+ * │ 'Hushkit' / hushkit.app were chosen as placeholders. Confirm or replace them here.   │
  * │ (The domain here also feeds `site` in astro.config.mjs, canonical URLs and OG tags.) │
  * └──────────────────────────────────────────────────────────────────────────────────────┘
  */
@@ -30,17 +30,17 @@ export interface SiteConfig {
 
 export const site: SiteConfig = {
   // TODO(placeholder): brand name. Must not contain the banned word checked by `pnpm grep-gate`.
-  brand: 'Localkit',
+  brand: 'Hushkit',
   // TODO(placeholder): production domain, no scheme, no trailing slash.
-  domain: 'example.com',
+  domain: 'hushkit.app',
   // TODO(placeholder): one-line positioning sentence (<= 155 chars; used as meta description).
-  positioning: 'Fast file and text tools that run entirely in your browser.',
+  positioning: 'File and text tools that never leave your device.',
   // Home-page h1. Copy is original; edit freely.
   headline: 'Your files stay on your device.',
   // TODO(placeholder): legal copyright holder for © line and the legal pages.
-  copyrightHolder: 'Localkit',
+  copyrightHolder: 'Hushkit',
   // TODO(placeholder): contact address for the legal pages and footer.
-  contactEmail: 'hello@example.com',
+  contactEmail: 'hello@hushkit.app',
 
   locale: 'en',
   // Stores a theme PREFERENCE only ('light' | 'dark'); absent = follow the system.

@@ -1,0 +1,37 @@
+---
+/** Radio group styled as a segmented control (e.g. indent: 2 / 4 / Tab). */
+interface Option {
+  readonly value: string;
+  readonly label: string;
+}
+interface Props {
+  name: string;
+  legend: string;
+  options: readonly Option[];
+  value: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+  force?: string;
+}
+const { name, legend, options, value, hint, error, disabled = false, force } = Astro.props;
+const hintId = hint ? `${name}-hint` : undefined;
+const errorId = error ? `${name}-error` : undefined;
+const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+---
+
+<fieldset class="field m-0 min-w-0 border-0 p-0" disabled={disabled} aria-describedby={describedBy}>
+  <legend class="field__label mb-1.5 p-0">{legend}</legend>
+  <div class="segmented">
+    {
+      options.map((o) => (
+        <label class="segmented__item" data-force={force}>
+          <input type="radio" name={name} value={o.value} checked={o.value === value} />
+          <span>{o.label}</span>
+        </label>
+      ))
+    }
+  </div>
+  {hint && <p id={hintId} class="field__hint">{hint}</p>}
+  {error && <p id={errorId} class="field__error"><span class="sr-only">Error: </span>{error}</p>}
+</fieldset>

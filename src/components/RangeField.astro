@@ -1,0 +1,49 @@
+---
+/** Labelled range slider with a live <output> (updated by scripts/ui.ts). */
+interface Props {
+  id: string;
+  name?: string;
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  /** Appended to the output, e.g. "%" or " px". */
+  unit?: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+  force?: string;
+}
+const { id, name = id, label, min, max, step = 1, value, unit = '', hint, error, disabled = false, force } = Astro.props;
+const hintId = hint ? `${id}-hint` : undefined;
+const errorId = error ? `${id}-error` : undefined;
+const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+const fill = ((value - min) / (max - min)) * 100;
+---
+
+<div class="field">
+  <div class="flex items-baseline justify-between gap-3">
+    <label class="field__label" for={id}>{label}</label>
+    <output for={id} id={`${id}-output`} class="font-semibold tabular-nums" data-range-output={id}>{value}{unit}</output>
+  </div>
+  <input
+    type="range"
+    class="range"
+    id={id}
+    name={name}
+    min={min}
+    max={max}
+    step={step}
+    value={value}
+    disabled={disabled}
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={describedBy}
+    data-range
+    data-unit={unit}
+    data-force={force}
+    style={`--fill:${fill}%`}
+  />
+  {hint && <p id={hintId} class="field__hint">{hint}</p>}
+  {error && <p id={errorId} class="field__error"><span class="sr-only">Error: </span>{error}</p>}
+</div>

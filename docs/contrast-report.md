@@ -36,6 +36,28 @@ Text pairs need >= 4.5:1 (WCAG 1.4.3). UI/focus/control-border pairs need >= 3:1
 | light | ui | fg | surface | skip-link focus ring (offset 3px, sits on the page) | 17.82 | 3.0 | PASS |
 | light | ui | primary | surface | primary control vs page | 4.88 | 3.0 | PASS |
 | light | ui | primary | surface-raised | primary control vs card | 5.20 | 3.0 | PASS |
+| light | text | info-fg | info-bg | info callout / toast text + icon | 9.31 | 4.5 | PASS |
+| light | text | warn-fg | warn-bg | warn callout / toast text + icon | 8.61 | 4.5 | PASS |
+| light | text | danger-fg | danger-bg | danger callout / toast text + icon | 8.93 | 4.5 | PASS |
+| light | text | success-fg | success-bg | success callout / toast text + icon | 9.56 | 4.5 | PASS |
+| light | info | info-border | surface | info callout border (decorative; icon+text carry meaning) | 2.31 | n/a | info |
+| light | info | warn-border | surface | warn callout border (decorative; icon+text carry meaning) | 2.12 | n/a | info |
+| light | info | danger-border | surface | danger callout border (decorative; icon+text carry meaning) | 2.67 | n/a | info |
+| light | info | success-border | surface | success callout border (decorative; icon+text carry meaning) | 2.37 | n/a | info |
+| light | text | danger-text | surface | error text on surface | 7.37 | 4.5 | PASS |
+| light | text | danger-text | surface-raised | error text on surface | 7.87 | 4.5 | PASS |
+| light | text | danger-text | surface-sunken | error text on surface | 6.88 | 4.5 | PASS |
+| light | text | success-text | surface | success text on surface | 7.54 | 4.5 | PASS |
+| light | text | success-text | surface-raised | success text on surface | 8.04 | 4.5 | PASS |
+| light | text | success-text | surface-sunken | success text on surface | 7.04 | 4.5 | PASS |
+| light | text | on-danger | danger | destructive button label | 6.12 | 4.5 | PASS |
+| light | text | on-danger | danger-hover | destructive button hover | 8.18 | 4.5 | PASS |
+| light | text | on-danger | danger-active | destructive button active | 10.79 | 4.5 | PASS |
+| light | ui | danger | surface | destructive control / error border vs page | 5.73 | 3.0 | PASS |
+| light | ui | danger | surface-raised | error border vs card | 6.12 | 3.0 | PASS |
+| light | ui | primary | surface-sunken | progress fill / toggle on vs track | 4.56 | 3.0 | PASS |
+| light | ui | on-primary | primary | toggle knob / check mark on primary | 5.20 | 3.0 | PASS |
+| light | ui | border-strong | surface-raised | unchecked toggle knob + track outline | 4.78 | 3.0 | PASS |
 | light | info | border | surface | decorative divider (exempt) | 1.20 | n/a | info |
 | light | info | accent | surface | accent fill vs page (decorative; text carries meaning) | 1.37 | n/a | info |
 | dark | text | fg | surface | body text | 17.82 | 4.5 | PASS |
@@ -68,6 +90,28 @@ Text pairs need >= 4.5:1 (WCAG 1.4.3). UI/focus/control-border pairs need >= 3:1
 | dark | ui | fg | surface | skip-link focus ring (offset 3px, sits on the page) | 17.82 | 3.0 | PASS |
 | dark | ui | primary | surface | primary control vs page | 9.05 | 3.0 | PASS |
 | dark | ui | primary | surface-raised | primary control vs card | 7.65 | 3.0 | PASS |
+| dark | text | info-fg | info-bg | info callout / toast text + icon | 10.84 | 4.5 | PASS |
+| dark | text | warn-fg | warn-bg | warn callout / toast text + icon | 10.84 | 4.5 | PASS |
+| dark | text | danger-fg | danger-bg | danger callout / toast text + icon | 10.87 | 4.5 | PASS |
+| dark | text | success-fg | success-bg | success callout / toast text + icon | 10.86 | 4.5 | PASS |
+| dark | info | info-border | surface | info callout border (decorative; icon+text carry meaning) | 3.94 | n/a | info |
+| dark | info | warn-border | surface | warn callout border (decorative; icon+text carry meaning) | 4.75 | n/a | info |
+| dark | info | danger-border | surface | danger callout border (decorative; icon+text carry meaning) | 4.12 | n/a | info |
+| dark | info | success-border | surface | success callout border (decorative; icon+text carry meaning) | 4.14 | n/a | info |
+| dark | text | danger-text | surface | error text on surface | 9.73 | 4.5 | PASS |
+| dark | text | danger-text | surface-raised | error text on surface | 8.23 | 4.5 | PASS |
+| dark | text | danger-text | surface-sunken | error text on surface | 9.73 | 4.5 | PASS |
+| dark | text | success-text | surface | success text on surface | 11.47 | 4.5 | PASS |
+| dark | text | success-text | surface-raised | success text on surface | 9.70 | 4.5 | PASS |
+| dark | text | success-text | surface-sunken | success text on surface | 11.47 | 4.5 | PASS |
+| dark | text | on-danger | danger | destructive button label | 7.12 | 4.5 | PASS |
+| dark | text | on-danger | danger-hover | destructive button hover | 9.73 | 4.5 | PASS |
+| dark | text | on-danger | danger-active | destructive button active | 12.09 | 4.5 | PASS |
+| dark | ui | danger | surface | destructive control / error border vs page | 7.12 | 3.0 | PASS |
+| dark | ui | danger | surface-raised | error border vs card | 6.02 | 3.0 | PASS |
+| dark | ui | primary | surface-sunken | progress fill / toggle on vs track | 9.05 | 3.0 | PASS |
+| dark | ui | on-primary | primary | toggle knob / check mark on primary | 9.05 | 3.0 | PASS |
+| dark | ui | border-strong | surface-raised | unchecked toggle knob + track outline | 5.24 | 3.0 | PASS |
 | dark | info | border | surface | decorative divider (exempt) | 1.74 | n/a | info |
 | dark | info | accent | surface | accent fill vs page (decorative; text carries meaning) | 9.79 | n/a | info |
 

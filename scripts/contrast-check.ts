@@ -29,7 +29,7 @@ for (const m of css.matchAll(/(--color-[a-z0-9-]+):\s*(oklch\([^)]+\))\s*;/g)) {
 // --- parse semantic roles ( --role: light-dark(var(--a), var(--b)) | var(--a) ) ----------
 const roles = new Map<string, { light: string; dark: string }>();
 for (const m of css.matchAll(
-  /^\s*--([a-z-]+):\s*light-dark\(\s*(var\(--[a-z0-9-]+\)|oklch\([^)]*\))\s*,\s*(var\(--[a-z0-9-]+\)|oklch\([^)]*\))\s*\)\s*;/gm,
+  /^\s*--([a-z0-9-]+):\s*light-dark\(\s*(var\(--[a-z0-9-]+\)|oklch\([^)]*\))\s*,\s*(var\(--[a-z0-9-]+\)|oklch\([^)]*\))\s*\)\s*;/gm,
 )) {
   roles.set(m[1] as string, { light: m[2] as string, dark: m[3] as string });
 }
@@ -100,6 +100,26 @@ const pairs: Pair[] = [
   { kind: 'ui', fg: 'fg', bg: 'surface', note: 'skip-link focus ring (offset 3px, sits on the page)' },
   { kind: 'ui', fg: 'primary', bg: 'surface', note: 'primary control vs page' },
   { kind: 'ui', fg: 'primary', bg: 'surface-raised', note: 'primary control vs card' },
+  ...(['info', 'warn', 'danger', 'success'] as const).map(
+    (n): Pair => ({ kind: 'text', fg: `${n}-fg`, bg: `${n}-bg`, note: `${n} callout / toast text + icon` }),
+  ),
+  ...(['info', 'warn', 'danger', 'success'] as const).map(
+    (n): Pair => ({ kind: 'info', fg: `${n}-border`, bg: n === 'info' ? 'surface' : 'surface', note: `${n} callout border (decorative; icon+text carry meaning)` }),
+  ),
+  ...['surface', 'surface-raised', 'surface-sunken'].map(
+    (bg): Pair => ({ kind: 'text', fg: 'danger-text', bg, note: 'error text on surface' }),
+  ),
+  ...['surface', 'surface-raised', 'surface-sunken'].map(
+    (bg): Pair => ({ kind: 'text', fg: 'success-text', bg, note: 'success text on surface' }),
+  ),
+  { kind: 'text', fg: 'on-danger', bg: 'danger', note: 'destructive button label' },
+  { kind: 'text', fg: 'on-danger', bg: 'danger-hover', note: 'destructive button hover' },
+  { kind: 'text', fg: 'on-danger', bg: 'danger-active', note: 'destructive button active' },
+  { kind: 'ui', fg: 'danger', bg: 'surface', note: 'destructive control / error border vs page' },
+  { kind: 'ui', fg: 'danger', bg: 'surface-raised', note: 'error border vs card' },
+  { kind: 'ui', fg: 'primary', bg: 'surface-sunken', note: 'progress fill / toggle on vs track' },
+  { kind: 'ui', fg: 'on-primary', bg: 'primary', note: 'toggle knob / check mark on primary' },
+  { kind: 'ui', fg: 'border-strong', bg: 'surface-raised', note: 'unchecked toggle knob + track outline' },
   { kind: 'info', fg: 'border', bg: 'surface', note: 'decorative divider (exempt)' },
   { kind: 'info', fg: 'accent', bg: 'surface', note: 'accent fill vs page (decorative; text carries meaning)' },
 ];
@@ -124,6 +144,16 @@ const outOfGamut: string[] = [];
 for (const [name, value] of palette) {
   const c = parse(value);
   if (c && !inGamut('rgb')(c)) outOfGamut.push(`${name}: ${value}`);
+}
+
+for (const [role, v] of roles) {
+  for (const theme of ['light', 'dark'] as const) {
+    const lit = v[theme];
+    if (lit.startsWith('oklch')) {
+      const c = parse(lit);
+      if (c && !inGamut('rgb')(c)) outOfGamut.push(`--${role} (${theme}): ${lit}`);
+    }
+  }
 }
 
 // --- theme-color meta must match --surface ----------------------------------------------------

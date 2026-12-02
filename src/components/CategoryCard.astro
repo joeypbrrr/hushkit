@@ -1,0 +1,41 @@
+---
+import Icon from './Icon.astro';
+import type { CategoryMeta } from '../lib/types';
+import { pluralize } from '../lib/format';
+
+interface Props {
+  category: CategoryMeta;
+  count: number;
+  /** No link, dimmed, "Coming soon". */
+  disabled?: boolean;
+  /** Skeleton placeholder while the registry loads. */
+  loading?: boolean;
+  /** Heading level inside the card; pick so the outline stays valid. */
+  level?: 2 | 3 | 4;
+  force?: string;
+}
+const { category, count, disabled = false, loading = false, level = 3, force } = Astro.props;
+const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
+---
+
+{
+  loading ? (
+    <div class="card cv-auto" aria-busy="true" role="status">
+      <span class="sr-only">Loading categories…</span>
+      <span class="skeleton size-10" aria-hidden="true" />
+      <span class="skeleton h-5 w-2/3" aria-hidden="true" />
+      <span class="skeleton h-4 w-full" aria-hidden="true" />
+    </div>
+  ) : (
+    <article class="card cv-auto" data-disabled={disabled ? 'true' : undefined} data-force={force}>
+      <span class="card__icon"><Icon name={category.icon} size={22} /></span>
+      <Heading class="text-lg font-semibold">
+        {disabled ? <span>{category.title}</span> : <a class="card__link" href={`/${category.slug}`}>{category.title}</a>}
+      </Heading>
+      <p class="text-fg-muted">{category.description}</p>
+      <p class="mt-auto text-sm font-medium">
+        {disabled ? 'Coming soon' : pluralize(count, 'tool')}
+      </p>
+    </article>
+  )
+}

@@ -8,6 +8,7 @@
 @import './tokens.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
+@import './components.css' layer(components);
 
 /* ---- Fonts (self-hosted, latin subset, OFL; see src/assets/fonts/README.md) ---------- */
 @font-face {
@@ -134,7 +135,8 @@
   }
 
   /* Focus: a visible ring on every interactive element; never removed (WCAG 2.4.7 / 2.4.13). */
-  :focus-visible {
+  :focus-visible,
+  [data-force~='focus'] {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
     border-radius: var(--radius-sm);

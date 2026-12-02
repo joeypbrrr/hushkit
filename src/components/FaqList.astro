@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+import type { FaqEntry } from '../lib/types';
+
+interface Props {
+  items: readonly FaqEntry[];
+  /** Styleguide only: force a state on the first item's summary. */
+  force?: string;
+}
+const { items, force } = Astro.props;
+---
+
+<div class="faq">
+  {
+    items.map((item, i) => (
+      <details class="faq__item">
+        <summary class="faq__summary" data-force={i === 0 ? force : undefined}>
+          <span>{item.question}</span>
+          <Icon name="chevron-down" size={20} class="faq__chevron" />
+        </summary>
+        <div class="faq__answer">
+          <p>{item.answer}</p>
+        </div>
+      </details>
+    ))
+  }
+</div>

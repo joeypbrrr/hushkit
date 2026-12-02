@@ -1,0 +1,54 @@
+---
+import Button from './Button.astro';
+import EmptyState from './EmptyState.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+  /** Accessible name for the list ("Selected PDFs"). */
+  label: string;
+  /** Show move up/down + drag handle. */
+  reorderable?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
+}
+const {
+  id,
+  label,
+  reorderable = false,
+  emptyTitle = 'No files yet',
+  emptyDescription = 'Files you add will be listed here.',
+} = Astro.props;
+---
+
+<div class="grid gap-3" id={id} data-file-list data-reorderable={reorderable ? 'true' : 'false'}>
+  <p class="text-sm font-medium text-fg-muted" data-filelist-count hidden></p>
+  <ul class="file-list" aria-label={label} data-filelist-items hidden></ul>
+  <div data-filelist-empty><EmptyState title={emptyTitle} description={emptyDescription} icon="files" level={3} /></div>
+  <p class="sr-only" role="status" aria-live="polite" data-filelist-live></p>
+
+  <template data-filelist-template>
+    <li class="file-item" data-status="ready">
+      <div class="file-item__thumb" aria-hidden="true">
+        <img alt="" width="48" height="48" hidden data-thumb />
+        <span data-thumb-icon><Icon name="file" size={22} /></span>
+      </div>
+      <div class="file-item__info">
+        <p class="file-item__name" data-name></p>
+        <p class="file-item__meta">
+          <span data-size></span><span data-extra></span>
+          <Icon name="loader-circle" size={14} class="file-item__spinner ms-1" />
+        </p>
+        <p class="file-item__error" data-error></p>
+      </div>
+      <div class="file-item__actions">
+        <span class="file-item__grip inline-flex size-11 items-center justify-center text-fg-muted" data-grip aria-hidden="true">
+          <Icon name="grip-vertical" size={20} />
+        </span>
+        <Button variant="ghost" size="sm" icon="arrow-up" data-action="up"><span class="sr-only" data-label-up>Move up</span></Button>
+        <Button variant="ghost" size="sm" icon="arrow-down" data-action="down"><span class="sr-only" data-label-down>Move down</span></Button>
+        <Button variant="ghost" size="sm" icon="trash-2" data-action="remove"><span class="sr-only" data-label-remove>Remove</span></Button>
+      </div>
+    </li>
+  </template>
+</div>

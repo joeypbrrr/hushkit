@@ -1,0 +1,17 @@
+---
+/** Styleguide-only wrapper: a captioned, bordered specimen. */
+interface Props {
+  label: string;
+  /** Extra classes for the inner container (grid columns etc.). */
+  inner?: string;
+  surface?: 'page' | 'raised';
+}
+const { label, inner = '', surface = 'page' } = Astro.props;
+---
+
+<figure class="m-0 grid gap-2 content-start min-w-0">
+  <figcaption class="text-xs font-semibold uppercase tracking-wide text-fg-muted">{label}</figcaption>
+  <div class:list={['min-w-0 rounded-lg border border-border p-3', surface === 'raised' ? 'bg-surface-raised' : 'bg-surface', inner]}>
+    <slot />
+  </div>
+</figure>

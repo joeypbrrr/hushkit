@@ -1,0 +1,360 @@
+---
+import Base from '../layouts/Base.astro';
+import Specimen from '../components/styleguide/Specimen.astro';
+import Section from '../components/styleguide/Section.astro';
+import ActionBar from '../components/ActionBar.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import Button from '../components/Button.astro';
+import Callout from '../components/Callout.astro';
+import CategoryCard from '../components/CategoryCard.astro';
+import DropZone from '../components/DropZone.astro';
+import EmptyState from '../components/EmptyState.astro';
+import ErrorState from '../components/ErrorState.astro';
+import FaqList from '../components/FaqList.astro';
+import FileList from '../components/FileList.astro';
+import OptionPanel from '../components/OptionPanel.astro';
+import ProgressBar from '../components/ProgressBar.astro';
+import RangeField from '../components/RangeField.astro';
+import ResultPanel from '../components/ResultPanel.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import SegmentedField from '../components/SegmentedField.astro';
+import SelectField from '../components/SelectField.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import Toggle from '../components/Toggle.astro';
+import ToastView from '../components/ToastView.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { sampleCategories, sampleFaqs, sampleSearchItems, sampleTools } from '../lib/styleguide-fixtures';
+
+const [images, documents, developer] = sampleCategories;
+const [compress, merge, json] = sampleTools;
+if (!images || !documents || !developer || !compress || !merge || !json) throw new Error('fixtures missing');
+
+const ramps = ['neutral', 'brand', 'accent'] as const;
+const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+const roles = [
+  'surface', 'surface-raised', 'surface-sunken', 'fg', 'fg-muted', 'border', 'border-strong',
+  'primary', 'primary-hover', 'primary-active', 'link', 'focus', 'accent', 'accent-fg',
+  'info-bg', 'warn-bg', 'danger-bg', 'success-bg', 'danger', 'danger-text', 'success-text',
+] as const;
+const toc = [
+  ['colors', 'Color'], ['type', 'Type & space'], ['buttons', 'Button'], ['header', 'Header & Footer'],
+  ['toggle', 'Toggle'], ['search', 'SearchDialog'], ['category-card', 'CategoryCard'], ['tool-card', 'ToolCard'],
+  ['dropzone', 'DropZone'], ['file-list', 'FileList'], ['options', 'OptionPanel'], ['action-bar', 'ActionBar'],
+  ['progress', 'ProgressBar'], ['result', 'ResultPanel'], ['callout', 'Callout'], ['faq', 'FaqList'],
+  ['breadcrumb', 'Breadcrumb'], ['states', 'Empty / Error'], ['toast', 'Toast'], ['shells', 'Layout shells'],
+] as const;
+---
+
+<Base title="Styleguide | Hushkit" description="Design system proof: every component in every state, in both themes." noindex>
+  <div class="mx-auto max-w-page px-4 pb-24 md:px-6 lg:px-8">
+    <header class="py-8 md:py-12">
+      <h1>Styleguide</h1>
+      <p class="mt-3 max-w-prose text-lg text-fg-muted">
+        Every component, every state. Hover, focus and active are forced here with <code>data-force</code> so they can be seen
+        without a pointer; the real pseudo-classes drive production. Switch themes with the toggle in the header.
+      </p>
+      <nav aria-label="Styleguide sections" class="mt-6">
+        <ul class="flex list-none flex-wrap gap-x-1 gap-y-0 p-0 text-sm">
+          {toc.map(([id, label]) => <li><a class="inline-flex min-h-6 items-center px-2 py-1" href={`#${id}`}>{label}</a></li>)}
+        </ul>
+      </nav>
+    </header>
+
+    <div class="grid gap-12">
+      <!-- COLOR -->
+      <Section id="colors" title="Color" props="OKLCH ramps (50–950), semantic roles via light-dark()" states="All pairs verified by `pnpm contrast` in both themes.">
+        {
+          ramps.map((r) => (
+            <Specimen label={`${r} (${r === 'accent' ? 'hue 130' : 'hue 290'})`}>
+              <ul class="m-0 grid list-none grid-cols-6 gap-1 p-0 md:grid-cols-11">
+                {steps.map((s) => (
+                  <li class="grid gap-1 text-center text-xs">
+                    <span class="block h-10 rounded-md border border-border" style={`background:var(--color-${r}-${s})`}></span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </Specimen>
+          ))
+        }
+        <Specimen label="Semantic roles (resolve per theme)">
+          <ul class="m-0 grid list-none grid-cols-2 gap-2 p-0 md:grid-cols-4 lg:grid-cols-6">
+            {roles.map((r) => (
+              <li class="grid gap-1 text-xs">
+                <span class="block h-10 rounded-md border border-border-strong" style={`background:var(--${r})`}></span>
+                <code>--{r}</code>
+              </li>
+            ))}
+          </ul>
+        </Specimen>
+      </Section>
+
+      <!-- TYPE -->
+      <Section id="type" title="Type & space" props="Inter (UI), JetBrains Mono (code); 4px spacing unit">
+        <Specimen label="Scale" inner="grid gap-2">
+          <p class="text-display font-bold leading-tight">Display / h1</p>
+          <p class="text-3xl font-semibold">3xl / h2 desktop</p>
+          <p class="text-2xl font-semibold">2xl / h2</p>
+          <p class="text-xl font-semibold">xl / h3</p>
+          <p class="text-lg">lg / lead copy</p>
+          <p>base / body, 16px minimum, line-height 1.6</p>
+          <p class="text-sm text-fg-muted">sm / hints and meta</p>
+          <p class="font-mono text-sm">mono: {'{ "key": 42 }'} 0123456789</p>
+          <p><a href="#type">Inline link</a> keeps its underline; <kbd>Ctrl</kbd> + <kbd>K</kbd></p>
+        </Specimen>
+      </Section>
+
+      <!-- BUTTON -->
+      <Section id="buttons" title="Button (shared primitive)" props="variant, size, href, icon, disabled, loading, force" states="default · hover · focus-visible · active · disabled (aria-disabled) · loading (aria-busy + spinner) · error = danger variant">
+        <div class="grid gap-4 md:grid-cols-2">
+          {
+            (['primary', 'secondary', 'ghost', 'danger'] as const).map((v) => (
+              <Specimen label={v} inner="flex flex-wrap items-center gap-2">
+                <Button variant={v}>Default</Button>
+                <Button variant={v} force="hover">Hover</Button>
+                <Button variant={v} force="focus">Focus</Button>
+                <Button variant={v} force="active">Active</Button>
+                <Button variant={v} disabled>Disabled</Button>
+                <Button variant={v} loading>Loading</Button>
+                <Button variant={v} icon="download" size="sm">Small</Button>
+              </Specimen>
+            ))
+          }
+        </div>
+      </Section>
+
+      <!-- HEADER / FOOTER -->
+      <Section id="header" title="Header & Footer" props="Header: currentPath · Footer: none (reads site.config)" states="Live on this page: logo, nav (drawer under 768px), search trigger, theme toggle. Hover/focus/active are real; the drawer closes on Escape and returns focus.">
+        <Specimen label="ThemeToggle (cycles System → Light → Dark; hidden without JS)" inner="flex items-center gap-3">
+          <ThemeToggle />
+          <span class="text-sm text-fg-muted">Same control as the header. Stores a preference only.</span>
+        </Specimen>
+      </Section>
+
+      <!-- TOGGLE -->
+      <Section id="toggle" title="Toggle (switch)" props="id, name, label, hint, checked, disabled, loading, error, force" states="default · hover · focus-visible · active · disabled · loading · error">
+        <Specimen label="Off / on" inner="grid gap-3 md:grid-cols-2">
+          <Toggle id="tg-off" label="Minify output" hint="Removes all whitespace." />
+          <Toggle id="tg-on" label="Sort keys" checked />
+          <Toggle id="tg-hover" label="Hover" force="hover" />
+          <Toggle id="tg-focus" label="Focus-visible" force="focus" checked />
+          <Toggle id="tg-active" label="Active (pressed)" force="active" />
+          <Toggle id="tg-disabled" label="Disabled" disabled checked />
+          <Toggle id="tg-loading" label="Applying…" loading />
+          <Toggle id="tg-error" label="Error" error="This option can't be used with a tab indent." />
+        </Specimen>
+      </Section>
+
+      <!-- SEARCH -->
+      <Section id="search" title="SearchDialog" props="id, items, title" states="closed · open (modal, Esc/backdrop/× close, focus returns to trigger) · results · empty · error (bad index) · loading n/a (index is inlined at build time)">
+        <Specimen label="Demo (4 sample tools). The header button opens the real site dialog; Ctrl/⌘+K works too." inner="flex flex-wrap gap-2">
+          <Button variant="secondary" icon="search" data-search-trigger="demo-search" aria-haspopup="dialog">Open demo search</Button>
+          <Button variant="ghost" icon="search" data-search-trigger="site-search" aria-haspopup="dialog">Open site search (empty index)</Button>
+        </Specimen>
+        <SearchDialog id="demo-search" items={sampleSearchItems} />
+      </Section>
+
+      <!-- CATEGORY CARD -->
+      <Section id="category-card" title="CategoryCard" props="category, count, disabled, loading, level, force" states="default · hover · focus-visible · active · disabled (coming soon) · loading (skeleton) · error n/a (no async action)">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Specimen label="Default"><CategoryCard category={images} count={12} /></Specimen>
+          <Specimen label="Hover"><CategoryCard category={documents} count={8} force="hover" /></Specimen>
+          <Specimen label="Focus-visible"><CategoryCard category={developer} count={5} force="focus" /></Specimen>
+          <Specimen label="Active"><CategoryCard category={images} count={12} force="active" /></Specimen>
+          <Specimen label="Disabled"><CategoryCard category={documents} count={0} disabled /></Specimen>
+          <Specimen label="Loading"><CategoryCard category={images} count={0} loading /></Specimen>
+        </div>
+      </Section>
+
+      <!-- TOOL CARD -->
+      <Section id="tool-card" title="ToolCard" props="tool, categoryLabel, href, disabled, loading, level, force" states="default · hover · focus-visible · active · disabled · loading · error n/a. Cards use content-visibility:auto.">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Specimen label="Default"><ToolCard tool={compress} categoryLabel="Images" /></Specimen>
+          <Specimen label="Hover"><ToolCard tool={merge} categoryLabel="Documents" force="hover" /></Specimen>
+          <Specimen label="Focus-visible"><ToolCard tool={json} categoryLabel="Developer" force="focus" /></Specimen>
+          <Specimen label="Active"><ToolCard tool={compress} categoryLabel="Images" force="active" /></Specimen>
+          <Specimen label="Disabled"><ToolCard tool={merge} categoryLabel="Documents" disabled /></Specimen>
+          <Specimen label="Loading"><ToolCard tool={json} loading /></Specimen>
+        </div>
+      </Section>
+
+      <!-- DROPZONE -->
+      <Section id="dropzone" title="DropZone" props="id, accept, multiple, title, hint, disabled, loading, error, force" states="default · hover · focus-visible (Tab to it, Enter/Space opens the picker) · active · dragging · disabled · loading · error. The demo list below is live: drop images/PDFs here.">
+        <div class="grid gap-4 md:grid-cols-2">
+          <Specimen label="Live (images + PDF, multiple)"><DropZone id="dz-live" multiple accept={['image/png', 'image/jpeg', 'image/webp', 'application/pdf']} /></Specimen>
+          <Specimen label="Hover"><DropZone id="dz-hover" accept={['.json']} force="hover" /></Specimen>
+          <Specimen label="Focus-visible"><DropZone id="dz-focus" accept={['.json']} force="focus" /></Specimen>
+          <Specimen label="Dragging over"><DropZone id="dz-drag" accept={['.json']} force="dragging" /></Specimen>
+          <Specimen label="Disabled"><DropZone id="dz-disabled" accept={['.json']} disabled /></Specimen>
+          <Specimen label="Loading"><DropZone id="dz-loading" accept={['.json']} loading /></Specimen>
+          <Specimen label="Error"><DropZone id="dz-error" accept={['.json']} error="Skipped notes.txt: not a supported type (JSON)." /></Specimen>
+        </div>
+      </Section>
+
+      <!-- FILE LIST -->
+      <Section id="file-list" title="FileList" props="id, label, reorderable, emptyTitle, emptyDescription · controller: add, update, move, remove, clear" states="default · hover · focus-visible · active (buttons) · disabled (move up on first / down on last) · loading (spinner row) · error (inline message) · empty. Reorder with the buttons (keyboard) or drag the grip.">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <Specimen label="Live list (fed by the live DropZone above, or the button)">
+            <div class="mb-3 flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" icon="file" id="demo-add-files">Add sample rows</Button>
+              <Button variant="ghost" size="sm" icon="trash-2" id="demo-clear-files">Clear</Button>
+            </div>
+            <FileList id="demo-files" label="Selected files" reorderable />
+          </Specimen>
+          <Specimen label="Empty state"><FileList id="demo-files-empty" label="Empty list" /></Specimen>
+        </div>
+      </Section>
+
+      <!-- OPTION PANEL -->
+      <Section id="options" title="OptionPanel + fields" props="OptionPanel: title, description, disabled · RangeField · SelectField · SegmentedField · Toggle" states="default · hover · focus-visible · active · disabled (whole fieldset) · loading (select) · error (inline message, aria-invalid)">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <Specimen label="Default" surface="page">
+            <OptionPanel title="Options" description="Quality and size settings.">
+              <RangeField id="opt-quality" label="Quality" min={10} max={100} value={75} unit="%" hint="Lower = smaller file." />
+              <SelectField id="opt-width" label="Max width" value="1920" options={[{ value: '0', label: 'Original size' }, { value: '1920', label: '1920 px' }, { value: '1280', label: '1280 px' }]} />
+              <SegmentedField name="opt-indent" legend="Indent" value="2" options={[{ value: '2', label: '2' }, { value: '4', label: '4' }, { value: 'tab', label: 'Tab' }]} />
+              <Toggle id="opt-sort" label="Sort keys" />
+            </OptionPanel>
+          </Specimen>
+          <Specimen label="Disabled (fieldset disabled while running)">
+            <OptionPanel title="Options" description="Locked while a job runs." disabled>
+              <RangeField id="opt-quality-d" label="Quality" min={10} max={100} value={60} unit="%" disabled />
+              <SelectField id="opt-width-d" label="Max width" value="1280" disabled options={[{ value: '1280', label: '1280 px' }]} />
+              <SegmentedField name="opt-indent-d" legend="Indent" value="4" disabled options={[{ value: '2', label: '2' }, { value: '4', label: '4' }]} />
+              <Toggle id="opt-sort-d" label="Sort keys" checked disabled />
+            </OptionPanel>
+          </Specimen>
+          <Specimen label="Hover / active / focus (forced)">
+            <OptionPanel title="Interaction states">
+              <RangeField id="opt-quality-h" label="Slider hover" min={10} max={100} value={40} unit="%" force="hover" />
+              <RangeField id="opt-quality-a" label="Slider active" min={10} max={100} value={90} unit="%" force="active" />
+              <SelectField id="opt-sel-h" label="Select hover" force="hover" options={[{ value: 'a', label: 'Option A' }]} />
+              <SegmentedField name="opt-seg-f" legend="Segmented focus" value="4" force="focus" options={[{ value: '2', label: '2' }, { value: '4', label: '4' }]} />
+            </OptionPanel>
+          </Specimen>
+          <Specimen label="Loading / error">
+            <OptionPanel title="Loading and error">
+              <SelectField id="opt-sel-l" label="Presets (loading)" loading options={[{ value: 'a', label: 'Loading presets…' }]} />
+              <SelectField id="opt-sel-e" label="Output format" error="Choose a format that supports transparency." options={[{ value: 'jpg', label: 'JPEG' }, { value: 'png', label: 'PNG' }]} />
+              <RangeField id="opt-quality-e" label="Quality" min={10} max={100} value={10} unit="%" error="Below 20% is too lossy for PNG." />
+            </OptionPanel>
+          </Specimen>
+        </div>
+      </Section>
+
+      <!-- ACTION BAR -->
+      <Section id="action-bar" title="ActionBar" props="state (idle|running|disabled), primaryLabel, runningLabel, secondaryLabel, resetLabel, abortLabel" states="idle · hover/focus/active (buttons) · running (primary loading, Cancel shown) · disabled · error n/a (errors surface in ErrorState/Callout). The live bar simulates a run; Cancel stops it.">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <Specimen label="Live demo (press Compress)">
+            <div class="grid gap-4">
+              <ActionBar id="demo-actions" primaryLabel="Compress" runningLabel="Compressing…" primaryIcon="download" secondaryLabel="Preview" />
+              <ProgressBar id="demo-progress" label="Compressing images" value={0} statusText="Ready." />
+            </div>
+          </Specimen>
+          <Specimen label="Idle"><ActionBar primaryLabel="Merge PDFs" secondaryLabel="Preview" /></Specimen>
+          <Specimen label="Running"><ActionBar state="running" primaryLabel="Merge PDFs" runningLabel="Merging…" secondaryLabel="Preview" /></Specimen>
+          <Specimen label="Disabled"><ActionBar state="disabled" primaryLabel="Merge PDFs" secondaryLabel="Preview" /></Specimen>
+        </div>
+      </Section>
+
+      <!-- PROGRESS -->
+      <Section id="progress" title="ProgressBar" props="id, label, value, indeterminate, state (active|done|error), statusText" states="determinate · indeterminate (static stripes under reduced motion) · done · error. Status text is an aria-live=polite region: update it coarsely.">
+        <div class="grid gap-4 md:grid-cols-2">
+          <Specimen label="Determinate"><ProgressBar id="pg-det" label="Reading files" value={42} statusText="3 of 7 files read." /></Specimen>
+          <Specimen label="Indeterminate"><ProgressBar id="pg-ind" label="Loading PDF engine" indeterminate statusText="Preparing…" /></Specimen>
+          <Specimen label="Done"><ProgressBar id="pg-done" label="Compressing images" value={100} state="done" statusText="All 7 files compressed." /></Specimen>
+          <Specimen label="Error"><ProgressBar id="pg-err" label="Compressing images" value={57} state="error" statusText="Stopped at file 4: could not decode image." /></Specimen>
+        </div>
+      </Section>
+
+      <!-- RESULT -->
+      <Section id="result" title="ResultPanel" props="id, title, beforeBytes, afterBytes, downloadLabel, copyLabel, startOverLabel, state (empty|loading|ready|error), statusText, slot: preview" states="ready · hover/focus/active (buttons) · loading (download busy) · error (download disabled) · empty (panel hidden until a result exists)">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <Specimen label="Ready (smaller)">
+            <ResultPanel id="rs-ready" beforeBytes={2481000} afterBytes={812000} copyLabel="Copy" statusText="Compressed 3 images: saved 1.6 MB.">
+              <p slot="preview" class="rounded-md border border-border bg-surface-sunken p-3 font-mono text-sm" id="rs-preview">photo-compressed.jpg · 812 KB</p>
+            </ResultPanel>
+            <p class="mt-3"><Button variant="secondary" size="sm" icon="copy" data-copy-from="#rs-preview">Copy preview text (toast demo)</Button></p>
+          </Specimen>
+          <Specimen label="Ready (larger than original)">
+            <ResultPanel id="rs-larger" beforeBytes={420000} afterBytes={466000} statusText="Result is larger than the original; keep the original." />
+          </Specimen>
+          <Specimen label="Loading"><ResultPanel id="rs-loading" state="loading" statusText="Building your file…" /></Specimen>
+          <Specimen label="Error"><ResultPanel id="rs-error" state="error" statusText="Could not build the file." /></Specimen>
+          <Specimen label="Empty (renders hidden)"><p class="text-sm text-fg-muted">The panel is <code>hidden</code> until a result exists; nothing renders here.</p><ResultPanel id="rs-empty" state="empty" /></Specimen>
+          <Specimen label="Hover / focus (forced on Download)"><ResultPanel id="rs-force" beforeBytes={1000} afterBytes={400} force="focus" statusText="Saved 60%." /></Specimen>
+        </div>
+      </Section>
+
+      <!-- CALLOUT -->
+      <Section id="callout" title="Callout" props="kind (info|warn|danger|success), title, live" states="Static content: default only. `live` adds role=status/alert for dynamic insertion. Icon + text on every kind, never colour alone.">
+        <div class="grid gap-3 md:grid-cols-2">
+          <Callout kind="info" title="Runs locally"><p>Nothing leaves your device.</p></Callout>
+          <Callout kind="warn" title="Keep your original"><p>This creates a new file and never changes the one you chose.</p></Callout>
+          <Callout kind="danger" title="Couldn't read that file" live><p>The PDF is encrypted. Remove the password and try again.</p></Callout>
+          <Callout kind="success" title="Done"><p>Three files merged into one.</p></Callout>
+          <Callout kind="info"><p>Callout without a title (screen readers get a “Note:” prefix).</p></Callout>
+        </div>
+      </Section>
+
+      <!-- FAQ -->
+      <Section id="faq" title="FaqList" props="items (question, answer)" states="closed · open · hover · focus-visible · active · disabled/loading/error n/a (static content, native <details>)">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <Specimen label="Default"><FaqList items={sampleFaqs} /></Specimen>
+          <Specimen label="Focus on first row (forced)"><FaqList items={sampleFaqs} force="focus" /></Specimen>
+        </div>
+      </Section>
+
+      <!-- BREADCRUMB -->
+      <Section id="breadcrumb" title="Breadcrumb" props="items (label, href?)" states="default · hover · focus-visible · long label wraps/truncates at 360px. Emits BreadcrumbList JSON-LD.">
+        <div class="grid gap-4 md:grid-cols-2">
+          <Specimen label="Tool page"><Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Images', href: '/images' }, { label: 'Compress images' }]} /></Specimen>
+          <Specimen label="Long labels"><Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Documents and other long category name', href: '/documents' }, { label: 'Merge several very large PDF documents into one file' }]} /></Specimen>
+        </div>
+      </Section>
+
+      <!-- EMPTY / ERROR -->
+      <Section id="states" title="EmptyState & ErrorState" props="EmptyState: title, description, icon, level, slot · ErrorState: step, message, hint, retryLabel, title, inputsKept" states="default · hover/focus/active/disabled on their buttons · error is the ErrorState itself (names the failing step, keeps inputs)">
+        <div class="grid gap-4 md:grid-cols-2">
+          <Specimen label="EmptyState">
+            <EmptyState title="No files yet" description="Drop some files above to get started." icon="files">
+              <Button variant="secondary" icon="upload">Choose files</Button>
+            </EmptyState>
+          </Specimen>
+          <Specimen label="ErrorState (recoverable)">
+            <ErrorState step="Decoding image 3 of 7" message="holiday.heic isn't a PNG, JPEG or WebP file." hint="Remove it from the list, or convert it first, then try again." retryLabel="Try again" />
+          </Specimen>
+        </div>
+      </Section>
+
+      <!-- TOAST -->
+      <Section id="toast" title="Toast" props="ToastView: kind, message, dismissLabel · showToast({ message, kind, duration })" states="info/success auto-dismiss (8s, paused on hover/focus); warn/danger stay until dismissed; × and Esc dismiss. Region is aria-live=assertive, bottom of screen.">
+        <div class="grid gap-4 md:grid-cols-2">
+          <Specimen label="Static previews" inner="grid gap-3">
+            <ToastView kind="info" message="Your settings were saved on this device." />
+            <ToastView kind="success" message="Copied to clipboard." />
+            <ToastView kind="warn" message="Large file: this may take a moment." />
+            <ToastView kind="danger" message="Couldn't read page 3 of report.pdf." />
+          </Specimen>
+          <Specimen label="Live" inner="flex flex-wrap gap-2">
+            <Button variant="secondary" data-toast-demo="info">Info</Button>
+            <Button variant="secondary" data-toast-demo="success">Success</Button>
+            <Button variant="secondary" data-toast-demo="warn">Warning (sticky)</Button>
+            <Button variant="secondary" data-toast-demo="danger">Error (sticky)</Button>
+          </Specimen>
+        </div>
+      </Section>
+
+      <!-- SHELLS -->
+      <Section id="shells" title="Layout shells" props="Tool.astro: tool, category, faqs (3), related (≤4), categories · Category.astro: category, tools, categories" states="Rendered with sample data (noindex).">
+        <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+          <li><Button href="/styleguide/tool-shell" variant="secondary" icon="arrow-right">Tool.astro shell</Button></li>
+          <li><Button href="/styleguide/category-shell" variant="secondary" icon="arrow-right">Category.astro shell</Button></li>
+        </ul>
+      </Section>
+    </div>
+  </div>
+  <script>
+    import '../scripts/styleguide';
+  </script>
+</Base>

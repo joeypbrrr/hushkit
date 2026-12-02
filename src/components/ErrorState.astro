@@ -1,0 +1,40 @@
+---
+import Icon from './Icon.astro';
+import Button from './Button.astro';
+
+interface Props {
+  /** The step that failed, named plainly ("Decoding image", "Reading PDF page 3"). */
+  step: string;
+  message: string;
+  /** What the user can do next. */
+  hint?: string;
+  retryLabel?: string;
+  title?: string;
+  level?: 2 | 3 | 4;
+  /** Reassure that inputs were kept (spec: on error keep inputs). */
+  inputsKept?: boolean;
+}
+const {
+  step,
+  message,
+  hint,
+  retryLabel,
+  title = 'Something went wrong',
+  level = 3,
+  inputsKept = true,
+} = Astro.props;
+const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
+---
+
+<div class="state-box" data-kind="error" role="alert">
+  <span class="state-box__icon"><Icon name="circle-alert" size={24} /></span>
+  <Heading class="text-lg font-semibold">{title}</Heading>
+  <p class="font-medium">Failed at: <strong>{step}</strong></p>
+  <p class="max-w-prose">{message}</p>
+  {hint && <p class="max-w-prose text-sm">{hint}</p>}
+  {inputsKept && <p class="text-sm">Your files are still here. Nothing was changed or uploaded.</p>}
+  <div class="mt-2 flex flex-wrap justify-center gap-2">
+    {retryLabel && <Button variant="danger" icon="rotate-ccw" data-action="retry">{retryLabel}</Button>}
+    <slot />
+  </div>
+</div>

@@ -1,0 +1,65 @@
+---
+import Icon from './Icon.astro';
+import { describeAccept } from '../lib/file-accept';
+
+interface Props {
+  id: string;
+  /** MIME types, wildcards or extensions. Empty = accept anything. */
+  accept?: readonly string[];
+  multiple?: boolean;
+  title?: string;
+  /** Extra sentence under the title; accepted types are appended automatically. */
+  hint?: string;
+  disabled?: boolean;
+  /** Files are being read/validated. */
+  loading?: boolean;
+  /** Inline error (sets aria-invalid, announced via role=alert). */
+  error?: string;
+  force?: string;
+}
+const {
+  id,
+  accept = [],
+  multiple = false,
+  title = multiple ? 'Drop files here, or choose them' : 'Drop a file here, or choose one',
+  hint,
+  disabled = false,
+  loading = false,
+  error,
+  force,
+} = Astro.props;
+const acceptText = accept.length ? `Accepts ${describeAccept(accept)}.` : '';
+const errorId = `${id}-error`;
+---
+
+<div class="grid gap-2" data-dropzone-root>
+  <label
+    class="dropzone"
+    for={id}
+    data-dropzone
+    data-accept={accept.join(',')}
+    data-multiple={multiple ? 'true' : 'false'}
+    aria-busy={loading ? 'true' : undefined}
+    aria-invalid={error ? 'true' : undefined}
+    data-force={force}
+  >
+    <input
+      class="dropzone__input"
+      type="file"
+      id={id}
+      accept={accept.join(',') || undefined}
+      multiple={multiple}
+      disabled={disabled}
+      aria-describedby={error ? errorId : undefined}
+    />
+    <span class="dropzone__icon" aria-hidden="true">
+      <Icon name="upload" size={28} class="dropzone__idle" />
+      <Icon name="loader-circle" size={28} class="dropzone__busy" />
+    </span>
+    <span class="text-lg font-semibold">{loading ? 'Reading files…' : title}</span>
+    <span class="max-w-prose text-sm text-fg-muted">{[hint, acceptText, 'Nothing is uploaded.'].filter(Boolean).join(' ')}</span>
+  </label>
+  <p id={errorId} class="field__error" role="alert" data-dropzone-error hidden={!error}>
+    {error}
+  </p>
+</div>

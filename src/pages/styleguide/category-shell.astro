@@ -1,0 +1,9 @@
+---
+import Category from '../../layouts/Category.astro';
+import { sampleCategories, sampleTools } from '../../lib/styleguide-fixtures';
+
+const [category] = sampleCategories;
+if (!category) throw new Error('fixtures missing');
+---
+
+<Category category={category} tools={sampleTools.filter((t) => t.category === 'images' || t.category === 'developer')} categories={sampleCategories} noindex />

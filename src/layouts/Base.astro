@@ -2,6 +2,9 @@
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import Toast from '../components/Toast.astro';
+import { getSearchItems } from '../lib/search-items';
 import interUrl from '../assets/fonts/inter-latin-wght-normal.woff2?url';
 import monoUrl from '../assets/fonts/jetbrains-mono-latin-wght-normal.woff2?url';
 import { site, siteUrl } from '../site.config';
@@ -73,5 +76,10 @@ const themeInit = `(function(){var d=document.documentElement,p='system';d.class
       <slot />
     </main>
     <Footer />
+    <SearchDialog id="site-search" items={getSearchItems()} />
+    <Toast />
+    <script>
+      import '../scripts/ui';
+    </script>
   </body>
 </html>

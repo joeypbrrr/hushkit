@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import Button from './Button.astro';
+import type { IconName } from '../lib/icons';
+import type { CalloutKind } from '../lib/types';
+
+interface Props {
+  kind?: CalloutKind;
+  message?: string;
+  dismissLabel?: string;
+}
+const { kind = 'info', message = '', dismissLabel = 'Dismiss notification' } = Astro.props;
+const ICON: Record<CalloutKind, IconName> = { info: 'info', warn: 'triangle-alert', danger: 'circle-alert', success: 'circle-check' };
+const LABEL: Record<CalloutKind, string> = { info: 'Note', warn: 'Warning', danger: 'Error', success: 'Success' };
+---
+
+<div class="toast" data-kind={kind} data-toast>
+  <Icon name={ICON[kind]} size={20} class="mt-1" />
+  <p class="py-1.5"><span class="sr-only" data-toast-kind>{LABEL[kind]}: </span><span data-toast-message>{message}</span></p>
+  <Button variant="ghost" size="sm" icon="x" data-action="dismiss" aria-label={dismissLabel}></Button>
+</div>

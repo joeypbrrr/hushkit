@@ -1,0 +1,40 @@
+---
+interface Option {
+  readonly value: string;
+  readonly label: string;
+}
+interface Props {
+  id: string;
+  name?: string;
+  label: string;
+  options: readonly Option[];
+  value?: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  force?: string;
+}
+const { id, name = id, label, options, value, hint, error, disabled = false, loading = false, force } = Astro.props;
+const hintId = hint ? `${id}-hint` : undefined;
+const errorId = error ? `${id}-error` : undefined;
+const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+---
+
+<div class="field">
+  <label class="field__label" for={id}>{label}</label>
+  <select
+    class="control"
+    id={id}
+    name={name}
+    disabled={disabled}
+    aria-busy={loading ? 'true' : undefined}
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={describedBy}
+    data-force={force}
+  >
+    {options.map((o) => <option value={o.value} selected={o.value === value}>{o.label}</option>)}
+  </select>
+  {hint && <p id={hintId} class="field__hint">{hint}</p>}
+  {error && <p id={errorId} class="field__error"><span class="sr-only">Error: </span>{error}</p>}
+</div>

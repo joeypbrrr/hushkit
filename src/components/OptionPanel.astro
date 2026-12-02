@@ -1,0 +1,17 @@
+---
+/** Group of labelled option controls. `disabled` disables every control inside (fieldset). */
+interface Props {
+  title: string;
+  description?: string;
+  disabled?: boolean;
+}
+const { title, description, disabled = false } = Astro.props;
+---
+
+<fieldset class="panel m-0 min-w-0" disabled={disabled}>
+  <legend class="px-2 text-lg font-semibold">{title}</legend>
+  {description && <p class="mb-4 text-fg-muted">{description}</p>}
+  <div class="grid gap-5 md:grid-cols-2">
+    <slot />
+  </div>
+</fieldset>

@@ -1,0 +1,41 @@
+---
+import Icon from './Icon.astro';
+import { siteUrl } from '../site.config';
+import type { BreadcrumbEntry } from '../lib/types';
+
+interface Props {
+  items: readonly BreadcrumbEntry[];
+}
+const { items } = Astro.props;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map((item, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: item.label,
+    item: new URL(item.href ?? Astro.url.pathname, siteUrl).href,
+  })),
+};
+// "<" is escaped so the JSON can never close the script element.
+const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<nav aria-label="Breadcrumb">
+  <ol class="crumbs">
+    {
+      items.map((item, i) => (
+        <li>
+          {item.href && i < items.length - 1 ? (
+            <a href={item.href}>{item.label}</a>
+          ) : (
+            <span aria-current="page">{item.label}</span>
+          )}
+          {i < items.length - 1 && <Icon name="chevron-right" size={14} class="text-fg-muted" />}
+        </li>
+      ))
+    }
+  </ol>
+  <script type="application/ld+json" set:html={jsonLdText} is:inline></script>
+</nav>

@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+import type { IconName } from '../lib/icons';
+import type { CalloutKind } from '../lib/types';
+
+interface Props {
+  kind?: CalloutKind;
+  title?: string;
+  /** Set when the callout appears dynamically (announced by screen readers). */
+  live?: boolean;
+}
+const { kind = 'info', title, live = false } = Astro.props;
+
+const ICON: Record<CalloutKind, IconName> = {
+  info: 'info',
+  warn: 'triangle-alert',
+  danger: 'circle-alert',
+  success: 'circle-check',
+};
+const LABEL: Record<CalloutKind, string> = { info: 'Note', warn: 'Warning', danger: 'Error', success: 'Success' };
+const role = live ? (kind === 'danger' ? 'alert' : 'status') : undefined;
+---
+
+<div class="callout" data-kind={kind} role={role}>
+  <Icon name={ICON[kind]} size={22} class="mt-0.5" />
+  <div class="min-w-0">
+    {title ? <p class="callout__title">{title}</p> : <span class="sr-only">{LABEL[kind]}: </span>}
+    <div class:list={[title && 'mt-0.5']}><slot /></div>
+  </div>
+</div>

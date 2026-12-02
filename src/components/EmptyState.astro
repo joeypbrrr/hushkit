@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import type { IconName } from '../lib/icons';
+
+interface Props {
+  title: string;
+  description?: string;
+  icon?: IconName;
+  /** Heading level to use for the title so the page outline stays valid. */
+  level?: 2 | 3 | 4;
+}
+const { title, description, icon = 'file', level = 3 } = Astro.props;
+const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
+---
+
+<div class="state-box">
+  <span class="state-box__icon"><Icon name={icon} size={24} /></span>
+  <Heading class="text-lg font-semibold">{title}</Heading>
+  {description && <p class="max-w-prose text-fg-muted">{description}</p>}
+  <div class="mt-2 flex flex-wrap justify-center gap-2 empty:hidden"><slot /></div>
+</div>
